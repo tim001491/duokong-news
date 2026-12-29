@@ -122,8 +122,17 @@ await step('融資餘額', async () => {
 const csv = s => s.split(/\r?\n/).map(l => l.split(',').map(c => c.trim()));
 const slash = d => d.replaceAll('-', '/');
 await step('外資期貨未平倉', async () => {
-  const s = await get('https://www.taifex.com.tw/cht/3/futContractsDateDown', { big5: 1, body: `queryStartDate=${slash(addDay(today, -28))}&queryEndDate=${slash(today)}&commodityId=TXF` });
-  const rows = csv(s), h = rows[0], c = h.indexOf('多空未平倉口數淨額'); if (c < 0) throw new Error('格式改變');
+  // 結束日還沒有資料時，期交所會回一頁錯誤訊息，所以依序往前一個交易日試
+  const ends = [...new Set([today, ...days.slice(-3).reverse()])];
+  let rows, c = -1, seen = '';
+  for (const e of ends) {
+    const s = await get('https://www.taifex.com.tw/cht/3/futContractsDateDown', { big5: 1, gap: 1500, body: `queryStartDate=${slash(addDay(e, -25))}&queryEndDate=${slash(e)}&commodityId=TXF` });
+    rows = csv(s); c = rows[0].indexOf('多空未平倉口數淨額');
+    if (c >= 0) break;
+    seen = s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 120);
+    console.log('期交所', e, '沒有資料：', seen);
+  }
+  if (c < 0) throw new Error('期交所沒有回傳資料');
   for (const r of rows.slice(1)) {
     if (!/^\d{4}\/\d\d\/\d\d$/.test(r[0]) || r[1] !== '臺股期貨') continue;
     const d = r[0].replaceAll('/', '-'), i = r[2].startsWith('外資') ? 1 : r[2] === '投信' ? 2 : 3;
@@ -159,7 +168,7 @@ const FEEDS = [
   ['Yahoo股市', 'https://tw.stock.yahoo.com/rss?category=intl-markets'],
 ];
 const KEEP = /台股|大盤|加權|櫃買|美股|費半|那斯達克|那指|道瓊|標普|台指|期貨|外資|投信|法人|台積|聯發科|鴻海|廣達|緯創|緯穎|輝達|黃仁勳|超微|英特爾|博通|美光|三星|海力士|OpenAI|Anthropic|甲骨文|微軟|Google|Alphabet|Meta|亞馬遜|蘋果|特斯拉|馬斯克|AI|半導體|晶片|晶圓|記憶體|DRAM|NAND|HBM|伺服器|CPO|矽光子|PCB|載板|光通訊|被動元件|散熱|重電|聯準會|Fed|FOMC|升息|降息|殖利率|美債|通膨|CPI|PPI|PCE|非農|央行|匯率|新台幣|台幣|日圓|美元|油價|原油|荷莫茲|關稅|川普|出口管制|稀土|反制|制裁|中國商務部|法說|營收|財報|EPS|國安基金|國發會|景氣|外銷|出口|作帳|封關|開盤|收盤|盤前|盤中|盤後|漲停|跌停|知情人士|傳出|外電/i;
-const DROP = /房價|房市|房貸|預售屋|樂透|發票|保健|星座|旅遊|百貨週年慶|優惠|抽獎|詐騙/;
+const DROP = /特報》|抓去關|除息日曆|房價|房市|房貸|預售屋|樂透|發票|保健|星座|旅遊|百貨週年慶|優惠|抽獎|詐騙/;
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(m[1]) : ''; };
 const key = t => t.replace(/[\s\p{P}\p{S}]/gu, '').slice(0, 22);
