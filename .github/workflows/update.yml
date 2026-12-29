@@ -1,0 +1,37 @@
+name: 自動更新行情和新聞標題
+
+on:
+  schedule:                      # 時間是 UTC，台灣時間要加 8 小時；GitHub 常會晚幾分鐘到一小時
+    - cron: '35 22 * * 0-5'      # 週一到週六 06:35　美股收盤、微台夜盤
+    - cron: '25 0 * * 1-5'       # 週一到週五 08:25　開盤前新聞
+    - cron: '35 6 * * 1-5'       # 週一到週五 14:35　台股收盤
+    - cron: '35 7 * * 1-5'       # 週一到週五 15:35　三大法人、外資期貨
+    - cron: '35 13 * * 1-5'      # 週一到週五 21:35　融資、晚間新聞
+  workflow_dispatch:             # 也可以在 GitHub 的 Actions 頁面手動按 Run workflow
+  push:
+    branches: [main]
+    paths: ['data/news.json', 'scripts/update.mjs', '.github/workflows/update.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-${{ github.ref }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: 抓資料
+        run: node scripts/update.mjs
+      - name: 存回網站
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/market.json data/headlines.json
+          if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
+          git commit -q -m "自動更新 $(TZ=Asia/Taipei date '+%F %H:%M')"
+          git pull -q --rebase origin "$GITHUB_REF_NAME"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
