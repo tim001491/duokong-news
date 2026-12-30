@@ -1,0 +1,39 @@
+name: 測試資料來源
+on:
+  push:
+    branches: [auto-update-test]
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - name: 用全新的瀏覽器打開網站
+        run: |
+          U=https://dazzling-maamoul-04f09d.netlify.app/
+          curl -sI $U | grep -iE '^HTTP|content-security|age:|cache-status'
+          curl -s $U | grep -oE '<script[^>]*>' | sort | uniq -c
+          curl -s $U | tail -c 700
+          echo; echo "===== 截圖"
+          mkdir -p shot
+          for n in 1 2; do google-chrome --headless=new --no-sandbox --user-data-dir=/tmp/p$n --window-size=500,900 --hide-scrollbars --timeout=9000 --virtual-time-budget=9000 --screenshot=$PWD/shot/a$n.png $U >/dev/null 2>/tmp/log$n; done
+          # 對照組：關掉安全設定再打開一次，標誌應該會出現
+          python3 - <<'P'
+          import http.server,threading,urllib.request
+          B='https://dazzling-maamoul-04f09d.netlify.app'
+          class H(http.server.BaseHTTPRequestHandler):
+              def log_message(s,*a):pass
+              def do_GET(s):
+                  try:
+                      r=urllib.request.urlopen(urllib.request.Request(B+s.path,headers={'User-Agent':s.headers.get('User-Agent','x'),'Accept':s.headers.get('Accept','*/*')}),timeout=15);b=r.read();s.send_response(200);s.send_header('Content-Type',r.headers.get('Content-Type','text/plain'));s.end_headers();s.wfile.write(b)
+                  except Exception as e:s.send_response(502);s.end_headers()
+          h=http.server.ThreadingHTTPServer(('127.0.0.1',8899),H);threading.Thread(target=h.serve_forever,daemon=True).start()
+          import subprocess
+          subprocess.run(['google-chrome','--headless=new','--no-sandbox','--user-data-dir=/tmp/p9','--window-size=500,900','--hide-scrollbars','--timeout=9000','--virtual-time-budget=9000','--screenshot=shot/b.png','http://127.0.0.1:8899/'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60)
+          P
+          ls -la shot
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shot && git commit -q -m "Screenshots" && git push -q origin HEAD:auto-update-test
