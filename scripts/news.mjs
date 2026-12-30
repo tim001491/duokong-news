@@ -151,43 +151,47 @@ export const stamp = d => new Date(d.getTime() + 8 * 3600e3).toISOString().slice
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(ent(m[1])) : ''; };
 const when = (s, tz = '') => { s = s.replace(/^(\w{3}),(\d)/, '$1, $2'); if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d$/.test(s)) s = s.replace(' ', 'T') + (tz || '+08:00'); return new Date(s); };
+// 去掉網址裡的追蹤碼（有的來源每次都給不同的，會害同一篇被當成新的）
+const tidy = u => { const [a, h] = u.split('#'), [b, q = ''] = a.split('?'), k = q.split('&').filter(x => x && !/^(utm_\w+|fbclid|gclid)=/i.test(x)); return b + (k.length ? '?' + k.join('&') : '') + (h !== undefined ? '#' + h : ''); };
 const NOTICE = '公開資訊觀測站';
 export const SOURCES = [...new Set([...FEEDS.map(f => f[0]), NOTICE])];
 const NOTICES = [['https://openapi.twse.com.tw/v1/opendata/t187ap04_L', '公司代號', '公司名稱', '發言日期', '發言時間', '主旨 '], ['https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O', 'SecuritiesCompanyCode', 'CompanyName', '發言日期', '發言時間', '主旨']];
 
 // get(url, {json, gap, ms})：由呼叫的一方提供，各自決定逾時和重試
 // old：上次的結果（可以是 promise）；names：股票簡稱，標題提到就加分；tracked：追蹤中的股票代號
-// batch：同時抓幾個來源；until：翻譯做到什麼時候為止；jobs：同時翻譯幾則
-export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45, maxChars = 4600, until = Infinity, jobs = 1, log = () => {} }) {
-  const todo = [...FEEDS.map(f => f[2]), ...NOTICES.map(n => n[0])], raw = {}, why = {};
-  await Promise.all(Array.from({ length: batch }, async () => { for (let u; (u = todo.shift());) try { raw[u] = await get(u, { json: NOTICES.some(n => n[0] === u) }); } catch (e) { why[u] = e.message; } }));
-  const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), err = new Set(), stat = {};
+// batch：同時抓幾個來源；until：翻譯做到什麼時候為止；jobs：同時翻譯幾則；fast：略過特別慢的
+export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45, maxChars = 4600, until = Infinity, jobs = 1, fast = false, log = () => {} }) {
+  const notices = fast ? NOTICES.slice(0, 1) : NOTICES; // 櫃買中心那份常要 9 秒，當場抓時略過，由 GitHub 定時補
+  const todo = [...FEEDS.map(f => f[2]), ...notices.map(n => n[0])], raw = {}, why = {};
+  await Promise.all(Array.from({ length: batch }, async () => { for (let u; (u = todo.shift());) try { raw[u] = await get(u, { json: notices.some(n => n[0] === u) }); } catch (e) { why[u] = e.message; } }));
+  const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), same = new Set(), err = new Set(), stat = {};
+  const add = x => { const k = x.s + '|' + x.t; if (seen.has(x.u) || same.has(k)) return false; seen.set(x.u, x); same.add(k); return true; };
   names ||= prev.nm || []; tracked ||= prev.tk || [];
-  for (const { m = [], a0, at0, n, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) seen.set(y.u, y);
+  for (const { m = [], a0, at0, n, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
   const had = seen.size, NM = names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null, trk = new Set(tracked);
   for (const [src, kind, url, o = {}] of FEEDS) {
     const c = stat[src] ||= [0, 0]; let n = 0;
     for (const m of (raw[url] || '').matchAll(/<(item|entry)[\s>]([\s\S]*?)<\/\1>/g)) {
-      let t = tag(m[2], 'title'); const u = tag(m[2], 'link') || (m[2].match(/<link[^>]*href="([^"]+)/) || [])[1] || '', d = when(tag(m[2], 'pubDate') || tag(m[2], 'dc:date') || tag(m[2], 'updated'), o.tz);
+      let t = tag(m[2], 'title'); const u = tidy(tag(m[2], 'link') || (m[2].match(/<link[^>]*href="([^"]+)/) || [])[1] || ''), d = when(tag(m[2], 'pubDate') || tag(m[2], 'dc:date') || tag(m[2], 'updated'), o.tz);
       if (!t || !/^https?:\/\//.test(u) || isNaN(d)) continue;
       n++; c[0]++;
       if (d > Date.now() + 36e5 || +d < cut || seen.has(u) || !keep(t, kind, o, NM)) continue;
-      t = clean(t, o); c[1]++;
+      t = clean(t, o);
       const x = { t, s: src, u, at: stamp(d), k: kind };
       if (kind === 'tr') x.t = t.length > 230 ? t.slice(0, 230).replace(/\s+\S*$/, '') + '…' : t;
       if (src === '聯準會') { const z = fedTitle(t); if (z) x.z = z; }
-      seen.set(u, x);
+      if (add(x)) c[1]++;
     }
     if (!n) { err.add(src); log(`✗ 新聞 ${src} ${url.slice(0, 60)} ${why[url] || '沒有讀到新聞'}`); }
   }
   // 公司重大訊息：證交所、櫃買中心每天公布的前一日清單
-  for (const [url, c, n, d, t, j] of NOTICES) {
+  for (const [url, c, n, d, t, j] of notices) {
     if (!Array.isArray(raw[url])) { err.add(NOTICE); log(`✗ 重大訊息 ${why[url] || '格式不對'}`); continue; }
     for (const r of raw[url]) {
       const cjk = s => String(s ?? '').replace(/[ \t\r\n]+/g, ' ').replace(/([\u4e00-\u9fff，。、：；（）]) (?=[\u4e00-\u9fff，。、：；（）])/g, '$1').trim(), subj = cjk(r[j] ?? r['主旨'] ?? r['主旨 ']), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');
       if (!m || !keepNotice(r[c], subj, trk)) continue;
       const at = `${+m[1] + 1911}-${m[2]}-${m[3]}T${h.slice(0, 2)}:${h.slice(2, 4)}:${h.slice(4)}+08:00`, u = `https://mops.twse.com.tw/mops/#/web/t05st01?co=${r[c]}&t=${m[2]}${m[3]}${h}`;
-      if (Date.parse(at) > cut && !seen.has(u)) seen.set(u, { t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: NOTICE, u, at, k: 'of', d: cjk(String(r['說明'] ?? '').replace(/\r?\n(?=\d+\.)/g, '¶').replace(/\r?\n/g, '')).replace(/¶/g, '\n').slice(0, 900) });
+      if (Date.parse(at) > cut) add({ t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: NOTICE, u, at, k: 'of', d: cjk(String(r['說明'] ?? '').replace(/\r?\n(?=\d+\.)/g, '¶').replace(/\r?\n/g, '')).replace(/¶/g, '\n').slice(0, 900) });
     }
   }
   // 英文標題機器翻譯；公司名或數字對不上就不用，保留英文

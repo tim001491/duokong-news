@@ -14,7 +14,7 @@ const get = async (url, { json, ms = 4500 } = {}) => {
 export default async req => {
   const t0 = Date.now();
   const old = get(RAW, { json: 1, ms: 3000 }).catch(() => get(new URL('/data/headlines.json', req.url), { json: 1, ms: 1500 })).catch(() => ({}));
-  const r = await collect({ get, old, batch: 40, maxTr: 10, until: t0 + 6500, jobs: 5, log: console.log });
+  const r = await collect({ get, old, batch: 40, maxTr: 10, until: t0 + 6500, jobs: 5, fast: true, log: console.log });
   const half = r.err.length > r.src.length / 2; // 大半沒連上時，結果只留 1 分鐘
   return new Response(JSON.stringify({ ...r, live: 1, ms: Date.now() - t0 }), {
     status: r.items.length ? 200 : 503,

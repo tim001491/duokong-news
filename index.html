@@ -35,7 +35,7 @@
 <style>.h{padding:11px 0;border-bottom:1px solid var(--line)}.h a{font-weight:500;text-decoration:none;line-height:1.45}.h>.mut,.h li>.mut{display:block}.h a:hover{text-decoration:underline}.h details{margin-top:2px}.h summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0;list-style-position:inside}.h li{padding:7px 0 7px 12px;border-left:3px solid var(--line);font-size:15px}
 .h .dd{white-space:pre-line;font-size:14px;line-height:1.6;border-left:3px solid var(--line);padding-left:12px;overflow-wrap:anywhere}.h .o{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:2px}.new{background:var(--flag);color:#151515;font-size:12px;font-weight:700;padding:0 6px;margin-right:6px}
 .cal li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.cal b{white-space:nowrap}
-#fr{position:fixed;z-index:5;bottom:18px;left:50%;translate:-50% 0;min-height:48px;padding:0 20px;border:2px solid var(--bg);background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;cursor:pointer}
+#fr{position:fixed;z-index:5;bottom:76px;left:50%;translate:-50% 0;min-height:48px;padding:0 20px;border:2px solid var(--bg);background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;cursor:pointer}
 .nt{padding-block:20px 40px}.nt p{margin-bottom:8px}</style>
 <section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="nk" style="margin-top:10px"></div><div class="g"><input id="nq" type="search" placeholder="搜尋新聞，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="lv" aria-live="polite"></p><p class="mut" id="nh"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div><button id="fr" hidden>有新的新聞，按這裡更新</button></section>
 <section id="v-dates" role="tabpanel" aria-labelledby="t-dates" hidden><div class="w"><p class="mut" style="padding-top:12px">日期過了，相關消息會自動標成「要重看」。時間都是台灣時間。</p><ul class="cal" id="cal"></ul></div></section>
@@ -52,17 +52,20 @@ const grab=(u,t)=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout(t)}).then
 let now=[null,null,null],hold=null,last=0,busy=0;
 const ver=x=>x?.judged||x?.updated||'',top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
-const put=c=>{now=c;hold=null;$('fr').hidden=true;show(...c)};
-const offer=b=>{const c=top3().map((x,i)=>ver(b[i])>ver(x)?b[i]:x);if(!c[0]||c.every((x,i)=>x===top3()[i]))return;if(now[0]&&reading()){hold=c;$('fr').hidden=false}else put(c)};
+const put=c=>{const n=c[0]!==now[0]||c[2]!==now[2];now=c;hold=null;$('fr').hidden=true;show(...c,n)}; // n：新聞清單有沒有變，沒變就不重畫
+const offer=b=>{const t=top3(),c=t.map((x,i)=>ver(b[i])>ver(x)?b[i]:x);if(!c[0]||c.every((x,i)=>x===t[i]))return;
+if(!now[0]||!reading()||(c[0]===now[0]&&c[2]===now[2]))return put(c);
+hold=c;$('fr').hidden=false;if(c[1]!==now[1]){now[1]=c[1];show(...now,false)}}; // 正在看新聞：行情先換，新聞等他按
 $('fr').onclick=()=>{put(hold);document.querySelector('nav').scrollIntoView()};
+const site=load('data/',15000).then(offer);
 async function refresh(){if(busy)return;busy=1;last=Date.now();$('lv').textContent='正在抓最新的新聞…';
-const live=grab('/api/news',15000);offer(await load('https://raw.githubusercontent.com/tim001491/duokong-news/main/data/',12000));
-const L=await live,H=top3()[2],n=(H?.items||[]).length;
-if(L?.items?.length&&L.items.length>=n*.6){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
+const live=grab('/api/news',15000);grab('/api/market',15000).then(async m=>{await site;if(m?.px)offer([null,m,null])});offer(await load('https://raw.githubusercontent.com/tim001491/duokong-news/main/data/',12000));
+const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
+if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
 else $('lv').textContent=H?`這次沒有當場抓到，下面是${md(H.updated)} ${H.updated.slice(11,16)}抓的。`:'';busy=0}
-const site=load('data/',15000).then(offer);Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
+Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)refresh()}); // 放著超過10分鐘再回來看，就重抓
-function show(N,M,H){
+function show(N,M,H,news){
 const{items:D,px}=trackNews(N,M,today);
 const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.impact,0),num=(s,k)=>D.filter(x=>x.side==s&&x.status==k).length,fl=D.filter(x=>x.flag).length;
 const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
@@ -101,6 +104,7 @@ return `<article class="i ${x.side=='u'?'up':'dn'}"><div class="n" title="影響
 $('more').hidden=L.length<=lim}
 draw();
 // 最新新聞：同一件事併成一組；英文附機器翻譯
+if(news){
 const HI=H?.items||[],isNew=x=>(x.a0||x.at)>N.judged,outs=x=>new Set([x.s,...(x.m||[]).map(y=>y.s)]).size;
 const NK={'':()=>1,hot:x=>outs(x)>1,en:x=>x.k=='en',tr:x=>x.k=='tr'||/川普|Trump/.test((x.z||'')+x.t),of:x=>x.k=='of'||x.s=='聯準會'};
 $('nk').innerHTML=[['','全部'],['hot','多家報導'],['en','英文外媒'],['tr','川普'],['of','官方公告']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
@@ -111,6 +115,7 @@ const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${
 $('nl').innerHTML=L.slice(0,nl).map(x=>{const m=x.m||[],c=x.n||m.length;return `<div class="h">${isNew(x)?'<span class="new">新</span>':''}${ttl(x)}<span class="mut">${tm(x.at0||x.at)}・${src(x)}</span>${m.length?`<details><summary>同一件事還有${c}則${x.at0&&x.at0<x.at?`，最新${x.at.slice(11,16)}`:''}</summary><ul>${m.map(y=>`<li>${ttl(y)}<span class="mut">${tm(y.at)}・${src(y)}</span></li>`).join('')}</ul></details>`:''}${x.d?`<details><summary>看公告內容</summary><p class="dd">${E(x.d)}</p></details>`:''}</div>`}).join('');$('nmore').hidden=L.length<=nl};
 $('nk').onclick=e=>{const b=e.target.closest('button');if(!b)return;nf=b.dataset.v;nl=40;drawN()};$('nq').oninput=e=>{nq=e.target.value.trim().toLowerCase();nl=40;drawN()};$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
 $('ns').innerHTML=`${H?.src?.length?`<b>自動抓的${H.src.length}個來源：</b>${E(H.src.join('、'))}。`:''}已去掉重複和跟市場無關的。英文標題是機器翻譯，請以原文為準。川普貼文來自第三方存檔網站。${H?.err?.length?`<br>這次沒連上：${E(H.err.join('、'))}`:''}`;
+}
 $('cal').innerHTML=(N.cal||[]).filter(r=>r[0]>=today).map(r=>`<li><b>${md(r[0])}（${'日一二三四五六'[new Date(r[0]+'T00:00:00Z').getUTCDay()]}）</b><span>${r[1]?E(r[1])+' ':''}${E(r[2])}</span></li>`).join('')||'<li>目前沒有排定的日期。</li>';
 }}</script>
 </body></html>

@@ -26,15 +26,16 @@ jobs:
         env:
           MODE: ${{ github.event_name == 'schedule' && 'auto' || 'full' }}
         run: |
-          echo "===== auto"; time MODE=auto node scripts/update.mjs
+          cp data/market.json /tmp/before.json
           echo "===== 即時"; node scripts/try-live.mjs
-          echo "===== full"; time node scripts/update.mjs
+          echo "===== full"; node scripts/update.mjs
+          echo "===== 比對"; node -e 'const f=require("fs"),a=JSON.parse(f.readFileSync("/tmp/before.json")),b=JSON.parse(f.readFileSync("data/market.json"));for(const k of Object.keys(a))if(k!=="updated"&&JSON.stringify(a[k])!==JSON.stringify(b[k])){if(k==="px"){for(const s in a.px)if(JSON.stringify(a.px[s])!==JSON.stringify(b.px[s]))console.log("不同",s,JSON.stringify(a.px[s].slice(-2)),JSON.stringify(b.px[s].slice(-2)))}else console.log("不同",k,JSON.stringify(a[k]).slice(-200),JSON.stringify(b[k]).slice(-200))}console.log("比對完")'
       - name: 存回 GitHub
         # 提交訊息加 [skip netlify]：網頁會直接讀 GitHub 上的最新檔，不用重新部署，省 Netlify 額度
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data/market.json data/headlines.json
           if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
           git commit -q -m "自動更新 $(TZ=Asia/Taipei date '+%F %H:%M') [skip netlify]"
           git pull -q --rebase origin "$GITHUB_REF_NAME"
