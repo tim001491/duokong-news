@@ -97,7 +97,7 @@ export function lacking(old, now) {
 }
 const NAME = { twIndex: '加權指數', otcIndex: '櫃買指數', twLast: '上市收盤', otcAll: '上櫃收盤', inst: '三大法人', oi: '外資期貨', tmf: '微台' };
 export async function quick({ get, old, now = Date.now(), batch = 12, log = () => {} }) {
-  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = 0; const spare = {};
+  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = ''; const spare = {};
   const add = (a, row) => { const i = a.findIndex(r => r[0] >= row[0]); if (i < 0) a.push(row); else if (a[i][0] !== row[0]) a.splice(i, 0, row); else if (row[1] != null) a[i] = row; };
   const stocks = (map, d, m) => { for (const s of Object.keys(M.px)) if (isTW(s) && M.mkt[s] === m && map.has(s)) add(M.px[s], [d, map.get(s)[1]]); };
   const put = {
