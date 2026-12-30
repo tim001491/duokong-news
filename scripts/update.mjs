@@ -16,6 +16,7 @@ const stamp = d => new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 19)
 const addDay = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const roc = s => { const m = String(s).trim().match(/^(\d{2,3})\/(\d{1,2})\/(\d{1,2})$/); return m ? `${+m[1] + 1911}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null; };
 const flat = s => s.replaceAll('-', '');
+const FULL = process.env.MODE !== 'news'; // MODE=news：只抓新聞，不碰行情
 const err = [];
 
 async function get(url, { body, big5, json, gap = 0 } = {}) {
@@ -59,6 +60,7 @@ const need = {}; // 每個標的最早要從哪一天開始有價格
 for (const x of news) if (x.track && x.base && (!need[x.track] || x.base < need[x.track])) need[x.track] = x.base;
 const first = Object.entries(need).filter(([s]) => isTW(s) || s === 'TAIEX' || s === 'TPEX').map(([, d]) => d).sort()[0] || addDay(today, -30);
 
+if (FULL) {
 // ---------- 證交所、櫃買中心：每月指數 ----------
 const months = []; for (let d = first.slice(0, 7); d <= today.slice(0, 7); d = addDay(d + '-28', 5).slice(0, 7)) months.push(d);
 const wantMonth = (s, m) => m === today.slice(0, 7) || (m === addDay(today, -7).slice(0, 7)) || !Object.keys(px[s] || {}).some(d => d.startsWith(m));
@@ -162,6 +164,7 @@ for (const s of foreign) await step(LABEL[s] || s, async () => {
   q.timestamp.forEach((t, i) => { const d = f.format(t * 1000), c = q.indicators.quote[0].close[i]; if (c != null && d !== open) put(s, d, r2(c)); });
   names[s] = LABEL[s] || q.meta.shortName || s;
 });
+}
 names.TAIEX = '大盤'; names.TPEX = '櫃買';
 
 // ---------- 新聞標題（來源、篩選、去重複都在 news.mjs；只存標題、來源、連結） ----------
@@ -220,14 +223,11 @@ const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined)
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
-const { updated: _u, err: _e, ...was } = old;
-const changed = JSON.stringify(was) !== JSON.stringify(out) || JSON.stringify(old.err || []) !== JSON.stringify(err);
-if (Object.keys(out.px).length && (changed || nHead)) {
-  fs.mkdirSync('data', { recursive: true });
-  fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
-  fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","src":${JSON.stringify([...new Set([...FEEDS.map(f => f[0]), '公開資訊觀測站'])])},"err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
-}
+fs.mkdirSync('data', { recursive: true });
+if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
+if (items.length) fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","src":${JSON.stringify([...new Set([...FEEDS.map(f => f[0]), '公開資訊觀測站'])])},"err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
-console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), `\n新標題 ${nHead} 則，去重複後共 ${items.length} 組`, err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
-for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
+if (FULL) console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
+console.log(`新標題 ${nHead} 則，去重複後共 ${items.length} 組`, headErr.length ? '，沒連上：' + headErr.join('、') : '');
+if (FULL) for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
 if (!px.TAIEX) process.exit(1);
