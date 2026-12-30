@@ -5,22 +5,69 @@ on:
     paths: ['.github/workflows/probe.yml', 'eval/**']
 permissions:
   contents: read
+env:
+  SETUP: |
+    curl -fsSL https://ollama.com/install.sh | sh >/dev/null 2>&1; ollama --version
+    (curl -s http://127.0.0.1:11434 || (nohup ollama serve >/tmp/o.log 2>&1 & sleep 5))
 jobs:
-  model:
+  titles:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        m: ['qwen3.5:4b', 'qwen3.5:9b', 'gemma4:4b', 'gemma4:12b']
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - name: 安裝和下載
-        run: |
-          nproc; free -g | sed -n 2p
-          t=$(date +%s); curl -fsSL https://ollama.com/install.sh | sh >/dev/null 2>&1; echo "安裝 $(( $(date +%s)-t ))s"; ollama --version
-          (curl -s http://127.0.0.1:11434 || (nohup ollama serve >/tmp/o.log 2>&1 & sleep 5)); 
-          t=$(date +%s); ollama pull ${{ matrix.m }} >/tmp/pull.log 2>&1 || tail -c 300 /tmp/pull.log; echo "下載 $(( $(date +%s)-t ))s"; ollama list
-      - name: 考試
-        run: python3 eval/run.py '${{ matrix.m }}'
+      - run: node eval/titles.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: titles, path: titles.json, retention-days: 1 }
+  exam:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: ubuntu-latest, m: 'qwen3.5:9b' }
+          - { on: ubuntu-24.04-arm, m: 'gemma4:12b' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: |
+          bash -c "$SETUP"; ollama pull ${{ matrix.m }} >/dev/null 2>&1; nproc; free -g | sed -n 2p; uname -m
+          python3 eval/label.py '${{ matrix.m }}' eval/test.json 0 1 1300
+  label:
+    needs: titles
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        p: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: titles }
+      - run: |
+          bash -c "$SETUP"; ollama pull 'qwen3.5:9b' >/dev/null 2>&1
+          python3 eval/label.py 'qwen3.5:9b' titles.json ${{ matrix.p }} 18 1440
+      - uses: actions/upload-artifact@v4
+        with: { name: 'out-${{ matrix.p }}', path: 'out-*.json', retention-days: 1 }
+  merge:
+    needs: label
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - run: |
+          python3 - <<'P'
+          import json,glob,gzip,base64
+          T=json.load(open('titles.json'));L={}
+          for f in glob.glob('out-*.json'):
+              for i,y,p in json.load(open(f)):L[i]=(y,p)
+          R=[[x['t'],x['s'],x['d'],*L.get(i,(None,None))] for i,x in enumerate(T)]
+          b=base64.b64encode(gzip.compress(json.dumps(R,ensure_ascii=False,separators=(',',':')).encode(),9)).decode()
+          print('筆數',len(R),'有分數',sum(r[3] is not None for r in R),'長度',len(b))
+          for i in range(0,len(b),3000):print('B64|'+b[i:i+3000])
+          P

@@ -97,7 +97,7 @@ export function lacking(old, now) {
 }
 const NAME = { twIndex: '加權指數', otcIndex: '櫃買指數', twLast: '上市收盤', otcAll: '上櫃收盤', inst: '三大法人', oi: '外資期貨', tmf: '微台' };
 export async function quick({ get, old, now = Date.now(), batch = 12, log = () => {} }) {
-  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = ''; const spare = {};
+  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = ''; const spare = {}, t0 = Date.now();
   const add = (a, row) => { const i = a.findIndex(r => r[0] >= row[0]); if (i < 0) a.push(row); else if (a[i][0] !== row[0]) a.splice(i, 0, row); else if (row[1] != null) a[i] = row; };
   const stocks = (map, d, m) => { for (const s of Object.keys(M.px)) if (isTW(s) && M.mkt[s] === m && map.has(s)) add(M.px[s], [d, map.get(s)[1]]); };
   const put = {
@@ -112,7 +112,13 @@ export async function quick({ get, old, now = Date.now(), batch = 12, log = () =
     yahoo: (r, s) => r.rows.slice(-10).forEach(x => add(M.px[s], x)),
   };
   await Promise.all(Array.from({ length: batch }, async () => {
-    for (let x; (x = todo.shift());) try { const [u, o] = SRC[x[0]](x[1]); put[x[0]](READ[x[0]](await get(u, o), x[1]), x[1], x[2]); } catch (e) { if (x[0] !== 'otcY') err.add(NAME[x[0]] || LABEL[x[1]] || x[1]); log(`✗ ${x.join(' ')} ${e.message}`); }
+    for (let x; (x = todo.shift());) try {
+      const [u, o] = SRC[x[0]](x[1]);
+      put[x[0]](READ[x[0]](await get(u, { ...o, ms: Math.min(o.ms || 7000, t0 + 8300 - Date.now()) }), x[1]), x[1], x[2]);
+    } catch (e) {
+      if (!x.again && Date.now() - t0 < 4000) { x.again = 1; todo.push(x); await new Promise(r => setTimeout(r, 600)); continue; } // 很快就失敗的，多半是連線被切斷，再試一次
+      if (x[0] !== 'otcY') err.add(NAME[x[0]] || LABEL[x[1]] || x[1]); log(`✗ ${x.join(' ')} ${e.message}`);
+    }
   }));
   for (const [s, x] of Object.entries(spare)) if (!M.px[s].some(r => r[0] === x[0])) { add(M.px[s], x); err.delete('上櫃收盤'); }
   for (const k of Object.keys(M.px)) M.px[k] = M.px[k].slice(-90);
