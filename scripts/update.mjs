@@ -2,6 +2,7 @@
 // 由 GitHub Actions 定時執行（.github/workflows/update.yml），不需要密碼或金鑰
 // 判讀結果在 data/news.json，這支程式只讀不改
 import fs from 'node:fs';
+import { FEEDS, keep, clean, group, goodTranslation, polish, fedTitle, keepNotice } from './news.mjs';
 
 const F = { market: 'data/market.json', head: 'data/headlines.json', news: 'data/news.json' };
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
@@ -163,49 +164,70 @@ for (const s of foreign) await step(LABEL[s] || s, async () => {
 });
 names.TAIEX = '大盤'; names.TPEX = '櫃買';
 
-// ---------- 新聞標題（只存標題、來源、連結） ----------
-const FEEDS = [
-  ['中央社', 'https://feeds.feedburner.com/rsscna/finance'],
-  ['自由財經', 'https://news.ltn.com.tw/rss/business.xml'],
-  ['經濟日報', 'https://money.udn.com/rssfeed/news/1001/5590?ch=money'],
-  ['經濟日報', 'https://money.udn.com/rssfeed/news/1001/5588?ch=money'],
-  ['Yahoo股市', 'https://tw.stock.yahoo.com/rss?category=tw-market'],
-  ['Yahoo股市', 'https://tw.stock.yahoo.com/rss?category=intl-markets'],
-];
-const KEEP = /台股|大盤|加權|櫃買|美股|費半|那斯達克|那指|道瓊|標普|台指|期貨|外資|投信|法人|台積|聯發科|鴻海|廣達|緯創|緯穎|輝達|黃仁勳|超微|英特爾|博通|美光|三星|海力士|OpenAI|Anthropic|甲骨文|微軟|Google|Alphabet|Meta|亞馬遜|蘋果|特斯拉|馬斯克|AI|半導體|晶片|晶圓|記憶體|DRAM|NAND|HBM|伺服器|CPO|矽光子|PCB|載板|光通訊|被動元件|散熱|重電|聯準會|Fed|FOMC|升息|降息|殖利率|美債|通膨|CPI|PPI|PCE|非農|央行|匯率|新台幣|台幣|日圓|美元|油價|原油|荷莫茲|關稅|川普|出口管制|稀土|反制|制裁|中國商務部|法說|營收|財報|EPS|國安基金|國發會|景氣|外銷|出口|作帳|封關|開盤|收盤|盤前|盤中|盤後|漲停|跌停|知情人士|傳出|外電/i;
-const DROP = /特報》|抓去關|除息日曆|房價|房市|房貸|預售屋|樂透|發票|保健|星座|旅遊|百貨週年慶|優惠|抽獎|詐騙/;
-const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(m[1]) : ''; };
-const key = t => t.replace(/[\s\p{P}\p{S}]/gu, '').slice(0, 22);
-const heads = new Map(read(F.head, { items: [] }).items.map(x => [key(x.t), x]));
-let nHead = 0;
-for (const [src, u] of FEEDS) await step(`${src}新聞`, async () => {
-  const s = await get(u, { gap: 800 }); let n = 0;
-  for (const m of s.matchAll(/<item[\s>]([\s\S]*?)<\/item>/g)) {
-    const t = tag(m[1], 'title'), l = tag(m[1], 'link'), d = new Date(tag(m[1], 'pubDate'));
-    if (!t || !/^https?:\/\//.test(l) || isNaN(d) || d > Date.now() + 36e5) continue;
-    n++;
-    if (!KEEP.test(t) || DROP.test(t) || heads.has(key(t))) continue;
-    heads.set(key(t), { t, s: src, u: l, at: stamp(d) }); nHead++;
+// ---------- 新聞標題（來源、篩選、去重複都在 news.mjs；只存標題、來源、連結） ----------
+const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(ent(m[1])) : ''; };
+const when = (s, tz = '') => { s = s.replace(/^(\w{3}),(\d)/, '$1, $2'); if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d$/.test(s)) s = s.replace(' ', 'T') + (tz || '+08:00'); return new Date(s); };
+const cut = Date.now() - 72 * 36e5, headErr = [], seen = new Map(), skip = /^(美時)$/;
+const flatOld = read(F.head, { items: [] }).items.flatMap(({ m = [], a0, at0, n, ...x }) => [{ ...x, at: at0 || x.at }, ...m]);
+for (const x of flatOld) if (x.k && Date.parse(x.at) > cut) seen.set(x.u, x);
+const hadOld = seen.size;
+const twNames = [...stocks.map(s => (names[s] || '').replace(/-.*$/, '')), '台達電', '緯創', '日月光', '奇鋐', '世芯', '技嘉', '智邦', '群創', '友達'].filter(n => n.length > 1 && !skip.test(n));
+const NM = new RegExp(twNames.join('|')), stat = {};
+const feed = async ([src, kind, url, o = {}]) => {
+  try {
+    const s = await get(url), c = stat[src] ||= [0, 0]; let n = 0;
+    for (const m of s.matchAll(/<(item|entry)[\s>]([\s\S]*?)<\/\1>/g)) {
+      let t = tag(m[2], 'title'); const u = tag(m[2], 'link') || (m[2].match(/<link[^>]*href="([^"]+)/) || [])[1] || '', d = when(tag(m[2], 'pubDate') || tag(m[2], 'dc:date') || tag(m[2], 'updated'), o.tz);
+      if (!t || !/^https?:\/\//.test(u) || isNaN(d)) continue;
+      n++; c[0]++;
+      if (d > Date.now() + 36e5 || +d < cut || seen.has(u) || !keep(t, kind, o, NM)) continue;
+      t = clean(t, o); c[1]++;
+      const x = { t, s: src, u, at: stamp(d), k: kind };
+      if (kind === 'tr') x.t = t.length > 230 ? t.slice(0, 230).replace(/\s+\S*$/, '') + '…' : t;
+      if (src === '聯準會') { const z = fedTitle(t); if (z) x.z = z; }
+      seen.set(u, x);
+    }
+    if (!n) throw new Error('沒有讀到新聞');
+  } catch (e) { headErr.push(src); console.log('✗ 新聞', src, url.slice(0, 60), e.message); }
+};
+for (let i = 0; i < FEEDS.length; i += 6) await Promise.all(FEEDS.slice(i, i + 6).map(feed));
+// 公司重大訊息：證交所、櫃買中心每天公布的前一日清單
+for (const [url, c, n, d, t, j] of [['https://openapi.twse.com.tw/v1/opendata/t187ap04_L', '公司代號', '公司名稱', '發言日期', '發言時間', '主旨 '], ['https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O', 'SecuritiesCompanyCode', 'CompanyName', '發言日期', '發言時間', '主旨']]) try {
+  for (const r of await get(url, { json: 1 })) {
+    const subj = String(r[j] ?? r['主旨'] ?? r['主旨 '] ?? '').replace(/\s+/g, ''), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');
+    if (!m || !keepNotice(r[c], subj, new Set(stocks))) continue;
+    const at = `${+m[1] + 1911}-${m[2]}-${m[3]}T${h.slice(0, 2)}:${h.slice(2, 4)}:${h.slice(4)}+08:00`, u = `https://mops.twse.com.tw/mops/#/web/t05st01?co=${r[c]}&t=${m[2]}${m[3]}${h}`;
+    if (Date.parse(at) > cut && !seen.has(u)) seen.set(u, { t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: '公開資訊觀測站', u, at, k: 'of' });
   }
-  console.log(src, n, '則'); if (!n) throw new Error('沒有讀到新聞');
-});
-const cut = Date.now() - 4 * 864e5;
-const items = [...heads.values()].filter(x => Date.parse(x.at) > cut).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 150);
+} catch (e) { headErr.push('公開資訊觀測站'); console.log('✗ 重大訊息', e.message); }
+// 英文標題機器翻譯；公司名或數字對不上就不用，保留英文
+let chars = 0, okT = 0, badT = 0;
+for (const x of [...seen.values()].filter(x => (x.k === 'en' || x.k === 'tr' || x.s === '聯準會') && !x.z && !x.nz).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 45)) {
+  if (chars + x.t.length > 4600) break;
+  try {
+    const j = await get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(x.t)}&langpair=en|zh-TW`, { json: 1, gap: 300 });
+    if (j.quotaFinished || +j.responseStatus !== 200) { console.log('翻譯額度用完，先放英文'); break; }
+    chars += x.t.length; const z = polish(j.responseData?.translatedText || '');
+    if (goodTranslation(x.t, z)) { x.z = z; okT++; } else { x.nz = 1; badT++; console.log('不採用譯文：', x.t.slice(0, 80), '→', z.slice(0, 60)); }
+  } catch (e) { console.log('翻譯失敗', e.message); break; }
+}
+const nHead = seen.size - hadOld, items = group([...seen.values()], 0.26).slice(0, 320).map(x => x.m?.length > 14 ? { ...x, n: x.m.length, m: x.m.slice(0, 14) } : x);
+console.log('新聞', Object.entries(stat).map(([k, v]) => `${k}${v[1]}/${v[0]}`).join('、'), `｜譯文採用${okT}、不採用${badT}`);
 
 // ---------- 存檔 ----------
-const keep = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
+const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
-const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, keep(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), tmf };
+const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 const { updated: _u, err: _e, ...was } = old;
 const changed = JSON.stringify(was) !== JSON.stringify(out) || JSON.stringify(old.err || []) !== JSON.stringify(err);
 if (Object.keys(out.px).length && (changed || nHead)) {
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
-  fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+  fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 }
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
-console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), `\n新標題 ${nHead} 則，共 ${items.length} 則`, err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
+console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), `\n新標題 ${nHead} 則，去重複後共 ${items.length} 組`, err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
 for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
 if (!px.TAIEX) process.exit(1);
