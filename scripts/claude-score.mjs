@@ -26,9 +26,12 @@ if (cmd === 'start') {
     if (!fresh(at)) console.log(`⚠ 沒等到新的新聞，先評 ${at.slice(5, 16).replace('T', ' ')} 的版本`);
   }
   git('reset', '-q', '--hard', 'origin/main');
-  const L = read().items.slice(0, 200).filter(x => x.c == null);
+  const all = read().items.slice(0, 200), L = all.filter(x => x.c == null), done = all.filter(x => x.j && Math.abs(x.v) > 1);
   fs.writeFileSync(LIST, JSON.stringify(L.map(x => x.t)));
-  console.log((fs.readFileSync('CLAUDE.md', 'utf8').match(/## 給最新新聞評分[\s\S]*?(?=\n## |$)/) || [''])[0] + `\n# 要評的標題（新聞更新 ${at.slice(5, 16).replace('T', ' ')}）`);
+  console.log((fs.readFileSync('CLAUDE.md', 'utf8').match(/## 給最新新聞評分[\s\S]*?(?=\n## |$)/) || [''])[0]);
+  // 前幾次評過的大消息也列出來，同一件事才不會每次都重複加減分
+  if (L.length && done.length) console.log('\n# 前幾次已經評過的大消息（要評的標題如果是同一件事、又沒有新進展，給 0 或 ±1）\n' + done.map(x => `${sg(x.v)} ${(x.z || x.t).slice(0, 48)}`).join('\n'));
+  console.log(`\n# 要評的標題（新聞更新 ${at.slice(5, 16).replace('T', ' ')}）`);
   L.forEach((x, i) => {
     const n = (x.n || x.m?.length || 0) + 1, was = (x.m || []).find(y => y.c != null), en = x.k === 'en' || x.k === 'tr';
     console.log(`${i + 1}|${{ tr: '［川普貼文］', of: '［官方公告］' }[x.k] || ''}${en ? x.t.slice(0, 180) + (x.z ? `（${x.z}）` : '') : x.t}${n > 2 ? `｜${n}則在報` : ''}${was ? `｜這件事上次評${sg(was.c)}` : ''}`);
