@@ -18,7 +18,7 @@ export default async req => {
   const half = r.err.length > r.src.length / 2; // 大半沒連上時，結果只留 1 分鐘
   const out = { ...r, live: 1, ms: Date.now() - t0 };
   // 自我檢查 /api/news?v=check：只回摘要
-  const show = new URL(req.url).searchParams.get('v') === 'check' ? { updated: out.updated, ms: out.ms, groups: r.items.length, err: r.err, score: r.items.slice(0, 100).reduce((o, x) => { o[x.v > 0 ? 'up' : 'down'] += Math.abs(x.v); if (!x.e) o.model++; return o; }, { up: 0, down: 0, model: 0 }), latest: r.items.slice(0, 3).map(x => `${x.at.slice(11, 16)} ${x.s} ${x.z || x.t}`) } : out;
+  const show = new URL(req.url).searchParams.get('v') === 'check' ? { updated: out.updated, ms: out.ms, groups: r.items.length, err: r.err, score: r.items.slice(0, 100).reduce((o, x) => { o[x.v > 0 ? 'up' : 'down'] += Math.abs(x.v); o[x.j ? 'claude' : x.e ? 'rough' : 'model']++; return o; }, { up: 0, down: 0, claude: 0, model: 0, rough: 0 }), claudeAt: out.cAt, latest: r.items.slice(0, 3).map(x => `${x.at.slice(11, 16)} ${x.s} ${x.z || x.t}`) } : out;
   return new Response(JSON.stringify(show), {
     status: r.items.length ? 200 : 503,
     headers: {

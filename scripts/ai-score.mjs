@@ -8,8 +8,8 @@ import { scoreGroup } from './score.mjs';
 
 const FILE = 'data/headlines.json', [, , cmd, ...args] = process.argv;
 const H = JSON.parse(fs.readFileSync(FILE, 'utf8')), eight = x => [x, ...(x.m || []).slice(0, 8)];
-// 每組問代表那則就好；組裡已經有一則評過就不用再問。英文和川普貼文看原文，不看機器翻譯
-const todo = H.items.slice(0, 240).filter(x => eight(x).every(y => y.a == null)).map(x => x.t);
+// 每組問代表那則就好；組裡已經有一則評過就不用再問（Claude 評過的也不用）。英文和川普貼文看原文，不看機器翻譯
+const todo = H.items.slice(0, 240).filter(x => eight(x).every(y => y.a == null && y.c == null)).map(x => x.t);
 
 const RULE = `你是台灣股市的新聞編輯。判斷每則新聞標題，對台股大盤和台指期接下來是利多還是利空，每則給一個代號。
 代號：u＝利多，d＝利空，後面接影響力1到5。0＝中性、無關，或多空互抵。
@@ -87,7 +87,7 @@ if (cmd === 'save') {
   const res = JSON.parse(fs.readFileSync(args[0], 'utf8')); let n = 0;
   for (const x of H.items) {
     for (const y of [x, ...(x.m || [])]) { const a = Object.hasOwn(res, y.t) ? res[y.t] : null; if (y.a == null && typeof a === 'number' && Math.abs(a) <= 5) { y.a = a; n++; } }
-    delete x.e; Object.assign(x, scoreGroup(x));
+    delete x.e; delete x.j; Object.assign(x, scoreGroup(x));
   }
   fs.writeFileSync(FILE, JSON.stringify(H)); console.log(`寫入 ${n} 則`);
 }

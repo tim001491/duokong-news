@@ -168,7 +168,7 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
   const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), same = new Set(), err = new Set(), stat = {};
   const add = x => { const k = x.s + '|' + x.t; if (seen.has(x.u) || same.has(k)) return false; seen.set(x.u, x); same.add(k); return true; };
   names ||= prev.nm || []; tracked ||= prev.tk || [];
-  for (const { m = [], a0, at0, n, v, e, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
+  for (const { m = [], a0, at0, n, v, e, j, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
   const had = seen.size, NM = names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null, trk = new Set(tracked);
   for (const [src, kind, url, o = {}] of FEEDS) {
     const c = stat[src] ||= [0, 0]; let n = 0;
@@ -211,5 +211,5 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
   }));
   const items = group([...seen.values()], 0.26).slice(0, 320).map(x => ({ ...x, ...(x.m?.length > 40 ? { n: x.m.length, m: x.m.slice(0, 40) } : {}), ...scoreGroup(x) }));
   log('新聞 ' + Object.entries(stat).map(([k, v]) => `${k}${v[1]}/${v[0]}`).join('、') + `｜譯文採用${ok}、不採用${bad}｜新標題${seen.size - had}則，去重複後共${items.length}組${err.size ? '，沒連上：' + [...err].join('、') : ''}`);
-  return { updated: stamp(new Date()), src: SOURCES, err: [...err], nm: names, tk: [...tracked], items };
+  return { updated: stamp(new Date()), cAt: prev.cAt, src: SOURCES, err: [...err], nm: names, tk: [...tracked], items }; // cAt：Claude 上次評分的時間
 }
