@@ -13,14 +13,15 @@ const YH = { SOX: '^SOX', IXIC: '^IXIC', SPX: '^GSPC', DJI: '^DJI', BTC: 'BTC-US
 // ---------- 網址：[網址, 額外選項] ----------
 export const SRC = {
   twIndex: m => [`https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=${flat(m)}01&response=json`, { json: 1 }],
-  otcIndex: m => [`https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date=${m.replace('-', '%2F')}%2F01&id=&response=json`, { json: 1 }],
+  otcIndex: m => [`https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date=${m.replace('-', '%2F')}%2F01&id=&response=json`, { json: 1, ms: 6500 }],
   twAll: d => [`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${flat(d)}&type=ALLBUT0999&response=json`, { json: 1 }],
   twLast: () => ['https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=csv', {}], // 只有最近一天，但小很多
-  otcAll: d => [`https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=${d.replaceAll('-', '%2F')}&type=EW&id=&response=json`, { json: 1 }],
+  otcAll: d => [`https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=${d.replaceAll('-', '%2F')}&type=EW&id=&response=json`, { json: 1, ms: 6500 }],
   inst: d => [`https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&dayDate=${flat(d)}&response=json`, { json: 1 }],
   margin: d => [`https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date=${flat(d)}&selectType=MS&response=json`, { json: 1 }],
   oi: d => ['https://www.taifex.com.tw/cht/3/futContractsDateDown', { big5: 1, body: `queryStartDate=${slash(addDay(d, -25))}&queryEndDate=${slash(d)}&commodityId=TXF` }],
   tmf: d => ['https://www.taifex.com.tw/cht/3/futDataDown', { big5: 1, body: `down_type=1&commodity_id=TMF&commodity_id2=&queryStartDate=${slash(addDay(d, -12))}&queryEndDate=${slash(d)}` }],
+  otcY: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${s}.TWO?range=5d&interval=1d`, { json: 1 }],
   yahoo: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YH[s] || s)}?range=3mo&interval=1d`, { json: 1 }],
 };
 
@@ -32,6 +33,7 @@ export const READ = {
   otcIndex: j => (j.tables?.[0]?.data || []).map(r => [String(r[0]).replaceAll('/', '-'), num(r[4])]).filter(r => /^\d{4}-\d\d-\d\d$/.test(r[0]) && r[1]),
   // Map(代號 → [簡稱, 收盤])；日期不對或還沒資料就回傳 null
   twAll: j => { const t = (j.tables || []).find(t => /每日收盤行情/.test(t.title || '')); if (!t?.data?.length) return null; const c = t.fields.indexOf('收盤價'); return new Map(t.data.map(r => [r[0].trim(), [r[1].trim(), num(r[c])]])); },
+  otcY: j => READ.yahoo(j),
   otcAll: (j, d) => { const t = j.tables?.[0]; return t?.data?.length && roc(t.date) === d ? new Map(t.data.map(r => [r[0].trim(), [r[1].trim(), num(r[2])]])) : null; },
   // {day, map}；這份只有最近一個交易日，日期寫在每一列
   twLast: s => {
@@ -57,9 +59,13 @@ export const READ = {
   // {name, rows: [[日期, 收盤], …]}；還在交易的那一天不算
   yahoo: j => {
     const q = j.chart?.result?.[0]; if (!q?.timestamp) throw new Error(j.chart?.error?.description || '沒有資料');
-    const f = new Intl.DateTimeFormat('en-CA', { timeZone: q.meta.exchangeTimezoneName }), end = q.meta.currentTradingPeriod?.regular, now = Date.now() / 1000;
-    const open = end && now >= end.start && now < end.end ? f.format(end.start * 1000) : '';
-    return { name: q.meta.shortName, rows: q.timestamp.map((t, i) => [f.format(t * 1000), q.indicators.quote[0].close[i]]).filter(r => r[1] != null && r[0] !== open).map(r => [r[0], r2(r[1])]) };
+    const m = q.meta, f = new Intl.DateTimeFormat('en-CA', { timeZone: m.exchangeTimezoneName }), end = m.currentTradingPeriod?.regular, now = Date.now() / 1000, day = t => f.format(t * 1000);
+    const open = end && now >= end.start && now < end.end ? day(end.start) : '';
+    const rows = q.timestamp.map((t, i) => [day(t), q.indicators.quote[0].close[i]]).filter(r => r[1] != null && r[0] !== open);
+    // 收盤後幾個小時內，日線偶爾還是空的，這時用那一天最後的成交價補
+    const t = m.regularMarketTime && day(m.regularMarketTime);
+    if (t && t !== open && m.regularMarketPrice && !(rows.at(-1)?.[0] >= t)) rows.push([t, m.regularMarketPrice]);
+    return { name: m.shortName, rows: rows.map(r => [r[0], r2(r[1])]) };
   },
 };
 
@@ -75,9 +81,10 @@ export function lacking(old, now) {
   const due = t => back(hm >= t ? d : addDay(d, -1)), c = due('13:45'), f = due('15:00');
   if (!has(px.TAIEX, c)) out.push(['twIndex', c.slice(0, 7)]);
   if (!has(px.TPEX, c)) out.push(['otcIndex', c.slice(0, 7)]);
-  const miss = m => all.some(s => isTW(s) && old.mkt?.[s] === m && !has(px[s], c));
-  if (miss('twse')) out.push(['twLast']);
-  if (miss('tpex')) out.push(['otcAll', c]);
+  const miss = m => all.filter(s => isTW(s) && old.mkt?.[s] === m && !has(px[s], c));
+  if (miss('twse').length) out.push(['twLast']);
+  if (miss('tpex').length) out.push(['otcAll', c]);
+  if (hm >= '14:00' || c < d) for (const s of miss('tpex')) out.push(['otcY', s, c]); // 櫃買中心常常很慢，同時向雅虎查一份備用
   const days = [...new Set([...(px.TAIEX || []).slice(-2).map(r => r[0]), f])].filter(x => x <= f).sort(), noOi = days.filter(x => !has(old.oi, x));
   for (const x of days) if (!has(old.inst, x)) out.push(['inst', x]);
   for (const x of new Set([noOi[0], noOi.at(-1)])) if (x) out.push(['oi', x]);
@@ -90,7 +97,7 @@ export function lacking(old, now) {
 }
 const NAME = { twIndex: '加權指數', otcIndex: '櫃買指數', twLast: '上市收盤', otcAll: '上櫃收盤', inst: '三大法人', oi: '外資期貨', tmf: '微台' };
 export async function quick({ get, old, now = Date.now(), batch = 12, log = () => {} }) {
-  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = 0;
+  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = 0; const spare = {};
   const add = (a, row) => { const i = a.findIndex(r => r[0] >= row[0]); if (i < 0) a.push(row); else if (a[i][0] !== row[0]) a.splice(i, 0, row); else if (row[1] != null) a[i] = row; };
   const stocks = (map, d, m) => { for (const s of Object.keys(M.px)) if (isTW(s) && M.mkt[s] === m && map.has(s)) add(M.px[s], [d, map.get(s)[1]]); };
   const put = {
@@ -98,14 +105,16 @@ export async function quick({ get, old, now = Date.now(), batch = 12, log = () =
     otcIndex: r => r.forEach(x => add(M.px.TPEX ||= [], x)),
     twLast: r => r && stocks(r.map, r.day, 'twse'),
     otcAll: (r, d) => r && stocks(r, d, 'tpex'),
+    otcY: (r, s, d) => { const x = r.rows.find(x => x[0] === d); if (x) spare[s] = x; },
     inst: r => r && add(M.inst ||= [], r),
     oi: r => r?.forEach(x => add(M.oi ||= [], x)),
     tmf: (r, d) => { if (r && d > tmf) { tmf = d; M.tmf = r; } }, // 兩個結束日都查，以比較後面的為準
     yahoo: (r, s) => r.rows.slice(-10).forEach(x => add(M.px[s], x)),
   };
   await Promise.all(Array.from({ length: batch }, async () => {
-    for (let x; (x = todo.shift());) try { const [u, o] = SRC[x[0]](x[1]); put[x[0]](READ[x[0]](await get(u, o), x[1]), x[1]); } catch (e) { err.add(NAME[x[0]] || LABEL[x[1]] || x[1]); log(`✗ ${x.join(' ')} ${e.message}`); }
+    for (let x; (x = todo.shift());) try { const [u, o] = SRC[x[0]](x[1]); put[x[0]](READ[x[0]](await get(u, o), x[1]), x[1], x[2]); } catch (e) { if (x[0] !== 'otcY') err.add(NAME[x[0]] || LABEL[x[1]] || x[1]); log(`✗ ${x.join(' ')} ${e.message}`); }
   }));
+  for (const [s, x] of Object.entries(spare)) if (!M.px[s].some(r => r[0] === x[0])) { add(M.px[s], x); err.delete('上櫃收盤'); }
   for (const k of Object.keys(M.px)) M.px[k] = M.px[k].slice(-90);
   for (const k of ['turn', 'inst', 'oi']) M[k] = (M[k] || []).slice(-30);
   const changed = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]) !== seen;
