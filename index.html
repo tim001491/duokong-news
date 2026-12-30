@@ -41,7 +41,7 @@
 .nt{padding-block:20px 96px}.nt p{margin-bottom:8px}</style>
 <section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="ny" style="margin-top:10px" hidden></div><div class="g" id="nk"></div><div class="g"><input id="nq" type="search" placeholder="搜尋新聞，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="lv" aria-live="polite"></p><p class="mut" id="nh"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div><button id="fr" hidden>有新的新聞，按這裡更新</button></section>
 <section id="v-dates" role="tabpanel" aria-labelledby="t-dates" hidden><div class="w"><p class="mut" style="padding-top:12px">日期過了，相關消息會自動標成「要重看」。時間都是台灣時間。</p><ul class="cal" id="cal"></ul></div></section>
-<div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力，由Claude判讀，不是自動算的。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、Yahoo Finance，以及各則附上的新聞連結。這不是投資建議。</p></div>
+<div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力，由Claude判讀，不是自動算的。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。</p><p><b>最新新聞的分數：</b>AI模型看標題評的，沒看內文。拿984則新聞考過，3分以上的大消息95%判對方向、沒有判反，小消息比較常判錯。標「估」的是剛出來、程式先粗估，大消息85%對、2%反。跟追蹤表的分數分開算。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、Yahoo Finance，以及各則附上的新聞連結。這不是投資建議。</p></div>
 <button id="up" hidden><span aria-hidden="true">↑</span>最上面</button>
 <script src="calc.js"></script>
 <script src="app.js"></script>
