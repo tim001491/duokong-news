@@ -26,7 +26,7 @@ p(items.filter(x => x.status === 'R').map(x => `${x.id}|${x.impact}|${md(x.date)
 // 新標題：同一件事只列一則。多家報導的先列，再列其他，最多 90 則
 const outs = x => new Set([x.s, ...(x.m || []).map(y => y.s)]).size, fresh = H.items.map((x, i) => [i, x]).filter(([, x]) => (x.a0 || x.at) > N.judged);
 const pick = [...fresh].sort(([, a], [, b]) => (b.k === 'of' || b.k === 'tr') - (a.k === 'of' || a.k === 'tr') || (outs(b) > 1) - (outs(a) > 1) || outs(b) - outs(a) || b.at.localeCompare(a.at)).slice(0, 90);
-p(`\n# 上次判讀後的新標題（共${fresh.length}件事，列出${pick.length}件；新增消息時用 "h": 編號 帶入來源和連結；英文是機器翻譯，會錯，拿不準要查）`);
-for (const [i, x] of pick) p(`${i}|${(x.a0 || x.at).slice(5, 16).replace('T', ' ')}|${x.s}${outs(x) > 1 ? `等${outs(x)}家` : ''}|${x.z ? `${x.z}（${x.t.slice(0, 90)}）` : x.t}`);
+p(`\n# 上次判讀後的新標題（共${fresh.length}件事，列出${pick.length}件；新增消息時用 "h": 編號 帶入來源和連結；英文是機器翻譯，會錯，拿不準要查；最後的正負數字是自動評的分數，只當線索）`);
+for (const [i, x] of pick) p(`${i}|${(x.a0 || x.at).slice(5, 16).replace('T', ' ')}|${x.s}${outs(x) > 1 ? `等${outs(x)}家` : ''}|${x.z ? `${x.z}（${x.t.slice(0, 90)}）` : x.t}${x.v ? '|' + sg(x.v) : ''}`);
 const T = (s, k) => items.filter(x => x.side === s && (!k || x.status === k)).reduce((a, x) => a + x.impact, 0);
 p(`\n# 目前分數 利多${T('u')} 利空${T('d')} 相減${T('u') - T('d')}｜還沒反映 ${T('u', 'N')} 比 ${T('d', 'N')}｜重要日期 ${N.cal.filter(r => r[0] >= today).slice(0, 6).map(r => md(r[0]) + r[2]).join('、')}`);
