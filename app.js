@@ -41,11 +41,9 @@ $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<b>最新${s100.n}則�
 // 最新數字
 const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v)}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${x?`<small>${E(x)}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null};
-  let z=p2('TAIEX');if(z){const t=(M.turn||[]).find(r=>r[0]==z[0][0]),c=z[0][1]-z[1][1];tile(`加權指數 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+cm(c),c,t&&`成交${cm(t[1])}億`)}
-  const f=M.tmf||{},nt=f.night&&(!f.day||f.night[0]>f.day[0]),y=nt?f.night:f.day;if(y)tile(`微台${+y[1].slice(4)}月 ${md(y[0])}${nt?'清晨夜盤':'日盤'}`,cm(y[5]),ar(y[6])+cm(y[6]),y[6],`高${cm(y[3])} 低${cm(y[4])}`);
   const o=(M.oi||[]).at(-1),op=(M.oi||[]).at(-2);if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',c)}
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
-  z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
+  let z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
   z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
 $('mk').innerHTML=T.join('');$('mk').hidden=!T.length;
 const tm=s=>md(s)+' '+s.slice(11,16),old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
