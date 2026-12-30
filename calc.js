@@ -1,0 +1,24 @@
+// 網頁和判讀程式共用：算每條消息「消息後漲跌」，並決定要不要標「要重看」
+globalThis.trackNews = (N, M, today) => {
+  const IDX = new Set(['TAIEX', 'TPEX', 'SOX', 'IXIC', 'SPX', 'DJI', 'STOXX', 'KOSPI', 'NIKKEI']); // 指數門檻 3%，個股 5%
+  const px = {}; for (const s in M?.px || {}) px[s] = M.px[s].filter(r => r[1]);
+  const at = (s, d) => { const a = px[s] || []; for (let i = a.length - 1; i >= 0; i--) if (a[i][0] <= d) return a[i]; };
+  const before = (s, d) => (px[s] || []).filter(r => r[0] < d).at(-1), last = s => (px[s] || []).at(-1);
+  const md = d => +d.slice(5, 7) + '/' + +d.slice(8, 10);
+  const items = N.items.map(x => {
+    const o = { ...x }, dir = x.side === 'u' ? 1 : -1, T = IDX.has(x.track) ? 3 : 5, l = last(x.track);
+    // 基準價：消息出來前最後一個收盤；還沒發生的事件，等日期到了再決定
+    const b = x.base ? at(x.track, x.base) : x.ev && x.ev <= today ? (x.after ? at(x.track, x.ev) : before(x.track, x.ev)) : null;
+    o.nm = M?.names?.[x.track] || x.track;
+    if (b && l && l[0] > b[0]) {
+      o.pc = Math.round((l[1] / b[1] - 1) * 1000) / 10;
+      const c = at(x.track, x.chk || x.date), r = o.pc * dir, r0 = c && c[0] > b[0] ? (c[1] / b[1] - 1) * 100 * dir : 0; // r0：上次判讀時的漲跌
+      if (x.status === 'N' && r >= T && r0 < T) o.flag = '價格已動，可能已反映';
+      else if (x.status !== 'N' && r <= -T && r0 > -T) o.flag = '走勢反過來了';
+      o.say = Math.abs(o.pc) < .5 ? '幾乎沒動' : r > 0 ? (dir > 0 ? '有照利多走' : '有照利空走') : (dir > 0 ? '沒照利多走' : '沒照利空走');
+    } else o.wait = x.ev && x.ev > today && !x.base ? `等${md(x.ev)}` : b ? '等下一次收盤' : '';
+    if (!o.flag && x.ev && (x.after ? x.ev < today : x.ev <= today) && (x.chk || '') < x.ev) o.flag = '日期已到，要重新判讀';
+    return o;
+  });
+  return { items, px, at, last, md };
+};

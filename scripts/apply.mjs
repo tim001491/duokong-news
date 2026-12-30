@@ -1,0 +1,58 @@
+// 把判讀結果寫回 data/news.json，寫之前先檢查；有錯就全部不寫
+// 用法：node scripts/apply.mjs 變更.json（格式見 CLAUDE.md）
+import fs from 'node:fs';
+const J = f => JSON.parse(fs.readFileSync(f, 'utf8')), N = J('data/news.json'), M = J('data/market.json'), H = J('data/headlines.json').items, C = J(process.argv[2]);
+const now = new Date(Date.now() + 8 * 3600e3).toISOString(), today = now.slice(0, 10), bad = [], log = [];
+const CAT = new Set(['籌碼', '技術', '台積電', '半導體', '記憶體', 'AI', '產業', '總經', '利率', '美中', '美股', '地緣', '能源']);
+const day = /^\d{4}-\d\d-\d\d$/, soon = /今天|今日|今早|今晚|昨晚|昨天|昨日|明天|明日|剛剛/;
+const check = (x, who) => {
+  const no = m => bad.push(`${who}：${m}`);
+  if (!['u', 'd'].includes(x.side)) no('side 要是 u 或 d');
+  if (!['N', 'O', 'R'].includes(x.status)) no('status 要是 N、O、R');
+  if (!(Number.isInteger(x.impact) && x.impact >= 1 && x.impact <= 5)) no('impact 要是 1 到 5');
+  if (!CAT.has(x.cat)) no('沒有這個分類：' + x.cat);
+  if (!x.title || [...x.title].length > 30) no('標題要在 30 字以內');
+  if (!x.note || [...x.note].length > 40) no('note 要有內容，40 字以內');
+  if ([...(x.next || '')].length > 30) no('next 要在 30 字以內');
+  for (const k of ['title', 'note', 'next']) { const m = String(x[k] || '').match(soon); if (m) no(`${k} 不能寫「${m[0]}」，請寫日期`); }
+  if (!day.test(x.date)) no('date 格式錯');
+  if (x.base != null && (!day.test(x.base) || x.base > today)) no('base 要是已經過去的日期');
+  if (x.ev != null && !day.test(x.ev)) no('ev 格式錯');
+  if (x.base == null && x.ev == null) no('base 和 ev 至少要有一個');
+  if (!/^(\d{4,6}[A-Z]?|[A-Z][A-Z0-9.\-]{0,9})$/.test(x.track || '')) no('track 代號錯：' + x.track);
+  if (x.url && !/^https:\/\//.test(x.url)) no('連結要是 https');
+  if (!x.src) no('沒有來源');
+};
+const by = new Map(N.items.map(x => [x.id, x]));
+for (const c of C.update || []) {
+  const x = by.get(c.id); if (!x) { bad.push('找不到 ' + c.id); continue; }
+  const { id, h, ...v } = c, was = x.status;
+  if (h != null) { const n = H[h]; if (!n) { bad.push(`${id}：沒有第 ${h} 則標題`); continue; } v.src ??= n.s; v.url ??= n.u; }
+  for (const k of Object.keys(v)) if (!['title', 'impact', 'status', 'cat', 'note', 'next', 'src', 'url', 'track', 'base', 'ev', 'after', 'date'].includes(k)) bad.push(`${id}：不認得的欄位 ${k}`);
+  Object.assign(x, v); x.chk = today;
+  if (x.status !== was) { x.hist.at(-1)[0] === today ? (x.hist.at(-1)[1] = x.status) : x.hist.push([today, x.status]); log.push(`${id} ${was}→${x.status} ${x.title}`); }
+  check(x, id);
+}
+for (const id of C.checked || []) by.has(id) ? (by.get(id).chk = today) : bad.push('找不到 ' + id); // 看過但不用改
+const top = { u: 0, d: 0 }; for (const x of N.items) top[x.side] = Math.max(top[x.side], +x.id.slice(1), +(N.top?.[x.side] || 0));
+const lastTW = M.px.TAIEX.at(-1)[0];
+for (const a of C.add || []) {
+  const { h, ...v } = a, n = h != null ? H[h] : null;
+  if (h != null && !n) { bad.push(`新增「${a.title}」：沒有第 ${h} 則標題`); continue; }
+  const x = { id: '', side: v.side, date: v.date || n?.at.slice(0, 10) || today, title: v.title, impact: v.impact, status: v.status, cat: v.cat, note: v.note, next: v.next || '', src: v.src || n?.s, url: v.url || n?.u || '', track: v.track || 'TAIEX', base: v.base === undefined ? (v.ev ? null : lastTW) : v.base, ...(v.ev ? { ev: v.ev } : {}), ...(v.after ? { after: true } : {}), chk: today, hist: [[today, v.status]] };
+  if (top[x.side] === undefined) { bad.push(`新增「${a.title}」：side 錯`); continue; }
+  if (N.items.some(y => y.title === x.title)) bad.push(`標題重複：${x.title}`);
+  x.id = x.side + String(++top[x.side]).padStart(3, '0'); check(x, `新增「${a.title}」`); N.items.push(x); log.push(`新增 ${x.id} ${x.title}`);
+}
+for (const id of C.drop || []) { const i = N.items.findIndex(x => x.id === id); i < 0 ? bad.push('找不到 ' + id) : log.push('移除 ' + id + ' ' + N.items.splice(i, 1)[0].title); }
+for (const s of ['u', 'd']) for (;;) { // 每邊固定 100 條：超過就汰換已反映、影響最小、最舊的
+  const a = N.items.filter(x => x.side === s); if (a.length <= 100) { if (a.length < 100) bad.push(`${s === 'u' ? '利多' : '利空'}只剩 ${a.length} 條，要補到 100 條`); break; }
+  const o = a.filter(x => x.status === 'R' && x.hist[0][0] !== today || x.status === 'R').sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0] || a.sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0];
+  N.items.splice(N.items.indexOf(o), 1); log.push(`汰換 ${o.id} ${o.title}`);
+}
+for (const r of C.cal || []) day.test(r[0]) && r[2] ? N.cal.push([r[0], r[1] || '', r[2]]) : bad.push('重要日期格式錯：' + JSON.stringify(r));
+N.cal = N.cal.filter(r => r[0] >= today).sort((a, b) => (a[0] + (a[1] || '99')).localeCompare(b[0] + (b[1] || '99')));
+if (bad.length) { console.error('沒有寫入，請先修正：\n' + bad.join('\n')); process.exit(1); }
+N.items.sort((a, b) => b.side.localeCompare(a.side) || a.id.localeCompare(b.id));
+fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+console.log(log.join('\n') || '沒有狀態變動', `\n已寫入：利多 ${N.items.filter(x => x.side === 'u').length} 條、利空 ${N.items.filter(x => x.side === 'd').length} 條`);

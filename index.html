@@ -1,261 +1,95 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空消息追蹤表</title>
-<meta name="claude:search" content="台股多空消息追蹤表：利多、利空各一百條，每條標明已反映、持續反映中或還沒反映，附市場反應、下一個觀察點和來源。可依多空、狀態、分類篩選與搜尋。紅色代表利多，綠色代表利空。">
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空消息追蹤表</title>
+<meta name="claude:search" content="台股多空消息追蹤表：利多、利空各一百條，每條標明已反映、持續反映中或還沒反映，並用最新收盤價自動計算消息後的漲跌。上方有大盤、微台、外資期貨和費半的最新數字，另有最新新聞標題和重要日期。紅色代表利多，綠色代表利空。">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141111);--ink:light-dark(#151515,#f3efec);--mut:light-dark(#5b5b5b,#b5aca7);--line:light-dark(#dedede,#3a3331);--soft:light-dark(#f3f3f3,#221d1c);--up:light-dark(#d0211c,#ff6b60);--dn:light-dark(#08784a,#3fc98b);--upf:#d0211c;--dnf:#08784a}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141111);--ink:light-dark(#151515,#f3efec);--mut:light-dark(#5b5b5b,#b5aca7);--line:light-dark(#dedede,#3a3331);--soft:light-dark(#f3f3f3,#221d1c);--up:light-dark(#d0211c,#ff6b60);--dn:light-dark(#08784a,#3fc98b);--upf:#d0211c;--dnf:#08784a;--flag:#ffd84a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
-.w{max-width:1100px;margin:auto;padding-inline:16px}h1,h2,p{margin:0}a{color:inherit}button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--up);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.w{max-width:1100px;margin:auto;padding-inline:16px}h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}a{color:inherit}button,input,select{font:inherit;color:inherit;border-radius:0}
+.u{color:var(--up)}.d{color:var(--dn)}.mut{color:var(--mut);font-size:14px}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<style>header{padding:22px 0 18px}h1{font-size:clamp(30px,7.5vw,46px);line-height:1.12;font-weight:900}header p{color:var(--mut);margin-top:8px}
-.st{margin-top:18px}.st>div{margin-bottom:16px}.st b{font-size:18px}.st span.s{color:var(--mut);font-size:14px;margin-left:6px}
-.b{display:flex;align-items:center;height:30px;margin-top:4px;color:#fff;font-weight:700;font-size:15px;padding-left:10px;white-space:nowrap}.b.u{background:var(--upf)}.b.d{background:var(--dnf)}
-.mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}.mk div{background:var(--bg);padding:10px 12px}.mk small{display:block;color:var(--mut);font-size:13px}.mk b{font-size:20px}</style>
-<div class="w"><header><h1 id="hl"></h1><p id="sub"></p>
-<div class="st" id="st"></div><p style="font-size:14px" id="how">長條是影響力總分，每條消息1到5分，由Claude依市場反應和影響範圍評估。紅色利多，綠色利空。</p></header>
-<div class="mk"><div><small>加權指數 12/29</small><b style="color:var(--up)">38,774 ▲904</b></div><div><small>微台1月 夜盤 12/30清晨</small><b style="color:var(--dn)">38,719 ▼360</b></div><div><small>外資期貨淨空單</small><b style="color:var(--dn)">101,994口 +3,362</b></div><div><small>那斯達克 昨晚</small><b style="color:var(--dn)">24,936 ▼0.61%</b></div></div></div>
-<style>.f{position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:2px solid var(--ink);margin-top:26px;padding:10px 0}.g{display:flex;gap:6px;margin-bottom:6px}.g button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--soft);padding:2px 4px;cursor:pointer;font-size:15px;line-height:1.25}.g button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.g select,.g input{flex:1;height:44px;font-size:16px;border:1px solid var(--line);background:var(--bg);padding:0 10px;border-radius:0}
-.i{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.n{height:44px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px}.i.u .n{background:var(--upf)}.i.d .n{background:var(--dnf)}
-.i h3{margin:0;font-size:17px;line-height:1.4;font-weight:700}.i p{font-size:15px}.i .m{color:var(--mut);font-size:13px;margin-top:4px}
-.t{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;margin:4px 6px 2px 0;border:1px solid var(--ink)}.t.N{background:#ffd84a;color:#151515;border-color:#ffd84a}.t.O{background:var(--ink);color:var(--bg)}.t.R{border-color:var(--line);color:var(--mut)}
-#more{width:100%;min-height:48px;margin:16px 0;border:2px solid var(--ink);background:none;font-weight:700;cursor:pointer}
-@media(min-width:900px){#ls{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.fr{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:10px}.st{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}}</style>
-<div class="f"><div class="w fr"><div class="g" id="side"></div><div class="g" id="stat"></div><div class="g"><select id="cat" aria-label="分類"></select><input id="q" type="search" placeholder="搜尋，例如 台積電" aria-label="搜尋"></div></div></div>
-<main class="w"><p class="m" id="cnt" aria-live="polite" style="color:var(--mut);font-size:14px;margin-top:12px"></p><div id="ls"></div><button id="more">再看40條</button></main>
-<style>.cal{background:var(--soft);padding:26px 0;margin-top:24px}.cal h2{font-size:26px;font-weight:900;margin-bottom:8px}.cal li{padding:7px 0}.cal ul{margin:0;padding:0;list-style:none}.cal b{display:inline-block;min-width:104px}.nt{padding:22px 0 40px;font-size:14px;color:var(--mut)}.nt p{margin-bottom:8px}</style>
-<section class="cal"><div class="w"><h2>這些日子過後，要重新判斷</h2><ul>
-<li><b>12/31 03:00</b>Fed會議紀錄</li><li><b>12/31</b>台股封關，作帳買盤結束</li><li><b>1/1前後</b>晶片出口管制法生效，看中國反制</li><li><b>1/4</b>台股新年首日，看結帳賣壓</li><li><b>1/5</b>鴻海12月營收、美國ISM製造業</li><li><b>1/8</b>美國就業報告、台積電12月營收</li><li><b>1/13</b>美國CPI</li><li><b>1/14</b>台積電法說會</li><li><b>1/20</b>1月台指期、微台結算</li></ul></div></section>
-<div class="w nt"><p><b>怎麼判斷：</b>「已反映」是價格已經動過，而且暫時沒有後續。「持續反映中」是價格動了，但事情還沒完。「還沒反映」是事件未到、價格沒動，或是昨天台股收盤後才出現。</p><p>「消息後大盤」是消息前一個交易日收盤，到12/29收盤的漲跌。大盤同時受很多消息影響，不能全算在同一條頭上。</p><p>一百條裡包含籌碼、技術面和個股消息；標「傳」的是未經公司證實的報導。這是12/30清晨的版本，不會自動更新，也不是投資建議。</p></div>
+<style>header{padding:22px 0 16px}h1{font-size:clamp(28px,7.4vw,46px);line-height:1.12;font-weight:900}h1 span{display:inline-block}header>p{margin-top:8px}
+.st{margin-top:16px}.st>div{margin-bottom:14px}.st b{font-size:17px}.st span{margin-left:6px}
+.b{display:flex;align-items:center;height:28px;margin-top:4px;color:#fff;font-weight:700;font-size:14px;padding-left:10px;white-space:nowrap}.b.up{background:var(--upf)}.b.dn{background:var(--dnf)}
+.mk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}.mk div{background:var(--bg);padding:9px 12px}.mk small{display:block;color:var(--mut);font-size:13px}.mk b{font-size:19px;white-space:nowrap}.mk b+b{font-size:15px;margin-left:6px}
+@media(min-width:900px){.st{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.mk{grid-template-columns:repeat(6,1fr)}.mk b+b{display:block;margin:0}}</style>
+<div class="w"><header><h1 id="hl">多空消息追蹤表</h1><p class="mut" id="sub">資料讀取中</p><div class="st" id="st"></div></header>
+<div class="mk" id="mk"></div><p class="mut" id="upd" style="margin-top:8px"></p></div>
+<style>nav{display:flex;margin-top:22px;border-bottom:3px solid var(--ink)}nav button{flex:1;min-height:48px;border:0;background:none;font-weight:700;font-size:17px;cursor:pointer;color:var(--mut)}nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.f{position:sticky;top:0;background:var(--bg);z-index:2;padding:10px 0 6px;border-bottom:1px solid var(--line)}.g{display:flex;gap:6px;margin-bottom:6px}.g button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--soft);padding:2px 3px;cursor:pointer;font-size:14px;line-height:1.2}.g button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.g select,.g input{flex:1;height:44px;font-size:16px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.i{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.n{height:42px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;background:var(--dnf)}.i.up .n{background:var(--upf)}
+.i h3{font-size:17px;line-height:1.4;font-weight:700}.i p{font-size:15px}.i .m{color:var(--mut);font-size:13px;margin-top:4px}
+.r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:5px 0 3px;font-size:14px}.t{font-size:13px;font-weight:700;padding:1px 8px;border:1px solid var(--line);color:var(--mut)}.t.N{border-color:var(--ink);color:var(--ink)}.t.O{background:var(--ink);color:var(--bg);border-color:var(--ink)}.t.F{background:var(--flag);border-color:var(--flag);color:#151515}.r b{font-size:15px}
+.more{width:100%;min-height:48px;margin:16px 0;border:2px solid var(--ink);background:none;font-weight:700;cursor:pointer}
+@media(min-width:900px){#ls{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.f .w{display:grid;grid-template-columns:1fr 2fr;gap:10px}}</style>
+<div class="w"><nav role="tablist"><button role="tab" id="t-list" data-v="list">追蹤表</button><button role="tab" id="t-news" data-v="news">最新新聞</button><button role="tab" id="t-dates" data-v="dates">重要日期</button></nav></div>
+<section id="v-list" role="tabpanel" aria-labelledby="t-list">
+<div class="f"><div class="w"><div class="g" id="side"></div><div class="g" id="stat"></div></div></div>
+<div class="w"><div class="g" style="margin-top:8px"><select id="cat" aria-label="分類"></select><input id="q" type="search" placeholder="搜尋，例如 台積電" aria-label="搜尋"></div>
+<p class="mut" id="cnt" aria-live="polite"></p><div id="ls"></div><button class="more" id="more">再看40條</button></div></section>
+<style>.h{padding:11px 0;border-bottom:1px solid var(--line)}.h a{font-weight:500;text-decoration:none;display:block;line-height:1.45}.h a:hover{text-decoration:underline}.new{background:var(--flag);color:#151515;font-size:12px;font-weight:700;padding:0 6px;margin-right:6px}
+.cal li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.cal b{white-space:nowrap}
+.nt{padding-block:20px 40px}.nt p{margin-bottom:8px}</style>
+<section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><p class="mut" id="nh" style="padding-top:12px"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button></div></section>
+<section id="v-dates" role="tabpanel" aria-labelledby="t-dates" hidden><div class="w"><p class="mut" style="padding-top:12px">日期過了，相關消息會自動標成「要重看」。時間都是台灣時間。</p><ul class="cal" id="cal"></ul></div></section>
+<div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力，由Claude判讀，不是自動算的。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、Yahoo Finance，以及各則附上的新聞連結。這不是投資建議。</p></div>
+<script src="calc.js"></script>
 <script>{
-const D=[
-["u","12/29","外資連4天買超，累計近600億元",4,"O","籌碼","當天買224.44億，大盤漲904點","今天有沒有連5買","bt",null],
-["u","12/29","三大法人同步買超378億元",3,"R","籌碼","前一天只有34億，當天大盤漲2.39%","能不能連兩天同買","bt",null],
-["u","12/29","投信買超80.55億元，連2天買",2,"O","籌碼","作帳買盤開始出現","12/31封關前是否續買","bt",null],
-["u","12/29","自營商由賣轉買73.43億元",1,"R","籌碼","與大漲同一天發生","多為短線部位，看隔天","bt",null],
-["u","12/29","投信期貨淨多單增到101,311口",2,"O","籌碼","單日增加2,994口","若開始減碼就轉弱","wg",null],
-["u","12/28","融資餘額再減26.62億，剩4,177億元",2,"O","籌碼","張數幾乎沒變，槓桿持續下降","12/29大漲後融資有沒有回升","ve",1.9],
-["u","12/29","台股回檔三成，融資已減36%",2,"O","籌碼","台新投顧認為有利築底","融資不要跟著反彈暴增","ts",null],
-["u","12/29","期貨前五大交易人淨多32,315口",1,"N","籌碼","只代表部位，還不能算行情","與外資淨空單方向相反，看誰先退","wo",null],
-["u","12/23","外資單日回補空單6,563口",2,"R","籌碼","隔天大盤漲769點；12/29又加空","是否再跌破10萬口","bt",0.3],
-["u","12/29","國安基金規模擬擴增到1兆元",3,"O","籌碼","被列為台股四大利多之一","修法進度與實際進場","ts",null],
-["u","12/28","年底集團與法人作帳",2,"O","籌碼","12/29投信、自營商都轉買","只剩12/30、12/31兩天","cp",1.9],
-["u","12/28","大盤重挫831點後，傳國家隊護盤",2,"R","籌碼","低點37,208拉回，收盤只跌170點","37,208能不能守住","ct",1.9],
-["u","12/28","融券降到218,324張",1,"R","籌碼","比12/24少2.2萬張，空方已回補一段","回補力道會變小","ve",1.9],
-["u","12/28","年底民間墊款斷頭賣壓接近尾聲",1,"O","籌碼","投顧說法，沒有公開數字可驗證","封關後賣壓是否真的減輕","ch",1.9],
-["u","12/28","0056換股結束，被動賣壓解除",1,"R","籌碼","12/28是最後一天","","vm",1.9],
-["u","12/29","00929換股，納入台積電、群聯",1,"R","籌碼","12/29生效，投信當天買群聯21.93億","","tl",null],
-["u","12/29","大盤漲904點，收38,774站回月線",3,"R","技術","漲2.39%，最高38,928","今天守不守得住月線","tl",null],
-["u","12/29","櫃買大漲4.11%，站上300點",3,"R","技術","收300.75，中小型股比大盤強","成交量能否跟上","vd",null],
-["u","12/29","832檔上漲、40檔漲停，沒有跌停",2,"R","技術","前一天是735檔下跌","漲勢是否擴散","ve",null],
-["u","12/29","KD、RSI向上，MACD維持紅柱",1,"O","技術","指標跟著長紅修復","再跌破月線就失效","tl",null],
-["u","12/29","近15年耶誕後10到20天，上漲機率逾七成",1,"O","技術","歷史統計，目前走勢符合","到1月中驗證","u5",null],
-["u","12/30","法人看1月高點42,655到44,525點",2,"N","技術","比現在高約10%到15%","先過4萬點才談得上","u5",null],
-["u","12/29","12家投顧看2027年高點中位數54,000",2,"N","技術","長線預測，現在沒有反映","同一份報告低點看37,000","ct",null],
-["u","12/29","法人看好封關前挑戰4萬點",2,"O","技術","還差約1,226點","只剩兩個交易日","tl",null],
-["u","12/29","台指期日盤正價差288點",1,"O","技術","期貨收39,062，高於現貨","夜盤已回落，今早看價差","wg",null],
-["u","12/29","傳台積電明年第一季先進製程漲價",4,"O","台積電","12/28夜盤漲644點，隔天股價漲20元","1/14法說會有沒有證實","ct",null],
-["u","12/29","大摩：台積電明年仍供不應求，可再漲價5%到10%",3,"N","台積電","晚間才發布，台股還沒開盤","今天開盤反應","ms",null],
-["u","12/29","台積電整體產能利用率估達97%",2,"O","台積電","外媒估計，非公司數字","1/14法說會","ct",null],
-["u","12/29","台灣晶圓代工平均利用率逾九成",1,"O","半導體","外資同日買超聯電","各廠1月上旬公布的營收","ct",null],
-["u","12/24","台積電董事、營運長自掏腰包買股",1,"N","台積電","買在357到375美元，12/28收348美元","股價還低於他們的成本","mw",4.0],
-["u","12/05","台積電美國第五廠動土，稱產能毫無餘裕",2,"R","台積電","當週ADR仍隨大盤跌4.69%","1/14公布的資本支出","vw",null],
-["u","12/30","1/14台積電法說會前的暖身行情",3,"N","台積電","事件還沒發生","展望、資本支出、毛利率","tl",null],
-["u","12/25","女股神基金加碼台積電近2,000萬美元",1,"R","台積電","金額不大，未帶動股價","","ak",1.9],
-["u","12/28","費半由跌1.76%翻漲0.84%",3,"R","半導體","帶動夜盤大反彈；12/29晶片股又回跌","能否重回1萬點","vm",1.9],
-["u","12/28","艾司摩爾大漲4.28%",2,"R","半導體","當天費半最強成分股之一","設備管制細節","nt",1.9],
-["u","12/28","英特爾上漲2.4%",1,"R","半導體","12/29盤前已回跌1.6%","1/5 CES新品","nt",1.9],
-["u","12/29","矽晶圓大廠滿載，明年可能漲價",3,"O","半導體","中美晶跳空漲停，環球晶強勢","正式漲價通知","ve",null],
-["u","12/29","傳Ibiden載板產能被訂到2035年",3,"O","半導體","欣興、南電、景碩同步漲停","今天能否續強","ve",null],
-["u","12/29","矽光子國家隊，加上輝達首款CPO產品出貨",3,"O","半導體","穩懋漲9.90%，多檔漲停","1月CES展示","ve",null],
-["u","12/30","傳中國800G光模組漲價至少10%",2,"N","半導體","1.6T傳漲25%到30%；點名華星光、眾達","今天相關個股反應","u5",null],
-["u","12/29","華新科看好AI伺服器需求並擴產",2,"O","產業","股價漲停，外資連4天買國巨","1月營收","ve",null],
-["u","12/29","聯發科大漲5.76%",2,"R","半導體","外資買超44.72億，居冠","能否站穩3,675元","vd",null],
-["u","12/29","外資敲進聯電、鴻海",1,"O","半導體","外資連2天買鴻海","1/5鴻海營收","cn",null],
-["u","12/29","瑞昱營收年增55.1%，股價貼近一年新高",1,"O","半導體","比大盤強很多","能否突破","vd",null],
-["u","12/29","SK海力士2027年推3D堆疊記憶體原型",1,"N","半導體","估2030年前後才商用","台積電封裝角色","yq",null],
-["u","12/30","MicroLED光通訊最快明年下半年投產",1,"N","半導體","盤後消息，營收貢獻還遠","客戶下單","cn",null],
-["u","12/29","南茂花2.2億元入股捷創，搶測試商機",1,"N","半導體","盤後公布，金額小","今天股價反應","cn",null],
-["u","12/27","鴻海連3個月營收破兆元",3,"O","AI","AI伺服器需求的直接證據","1/5公布12月營收","ch",1.9],
-["u","12/23","傳SpaceX買2,500億美元輝達晶片",3,"R","AI","輝達當天漲4.36%","公司還沒證實","ch",0.3],
-["u","12/15","甲骨文財報亮眼",2,"R","AI","股價漲8.25%，但大盤沒跟上","OpenAI付款能力","ch",null],
-["u","12/16","Cloudflare簽下86億美元AI合約",1,"R","AI","規模小，對台股影響有限","","ch",null],
-["u","12/16","美光與蘋果簽85億美元合作",2,"R","記憶體","美光當天漲7.87%，之後已回吐","","ch",null],
-["u","12/21","Anthropic估值破2兆美元",1,"O","AI","支撐AI投資信心","後續募資與支出","ch",0.9],
-["u","12/18","高頻寬記憶體HBM產能售罄",2,"O","記憶體","但一般記憶體轉弱，拉低整體","下季報價","ch",1.3],
-["u","12/24","NOR Flash價格創新高",1,"N","記憶體","旺宏跌0.17%、華邦電跌1.9%，沒帶動","股價有沒有補反應","ch",4.0],
-["u","12/30","CES 2027於1月6日到9日登場",2,"N","AI","事件還沒發生","AMD、英特爾1/5先登場","ch",null],
-["u","12/25","魏哲家：開源AI會增加先進晶片需求",1,"N","台積電","談話，沒有單獨帶動行情","1/14法說會是否量化","lt",1.9],
-["u","12/01","輝達宣布在美製造5,000億美元產品",1,"R","AI","已過四週，股價早被其他消息蓋過","","cm",null],
-["u","12/29","黃仁勳家族信託持股增加3,296萬股",1,"N","AI","輝達當天仍跌1.23%","","lf",null],
-["u","12/29","台灣大投資15億元參與智慧運算公司增資",1,"N","AI","盤後公布","今天股價反應","cn",null],
-["u","12/29","台灣大續以輕資產模式擴大AI資料中心",1,"N","AI","盤後公布","實際投資金額","cn",null],
-["u","12/29","亞翔未完工合約升到4,492億元",2,"N","產業","看好明年台灣、新加坡成長","合約認列速度","ct",null],
-["u","12/29","散熱廠雙鴻漲停，收880元",1,"R","產業","單日漲10%","能否續強","vd",null],
-["u","12/29","AI缺電帶動重電，華城漲停",2,"O","產業","兩週漲近四成","漲多後的賣壓","u5",null],
-["u","12/29","南亞漲5.26%，塑膠類漲4.69%",1,"R","產業","先前連跌後反彈","投信仍連8天賣南亞","vd",null],
-["u","12/29","龍德造船連六漲，三大法人齊買",1,"O","產業","國防題材延續","連漲後是否爆量","u5",null],
-["u","12/29","和泰車11月營收創新高",1,"O","產業","法人估全年EPS可達39.6元","12月營收","u5",null],
-["u","12/30","馬斯克盼12個月內量產太陽能",1,"N","產業","點名元晶、聯合再生受惠","今天相關個股反應","u5",null],
-["u","12/29","壽險明年起可設子公司投資公共建設",1,"N","產業","明年1月才實施","約5家大型壽險有興趣","u5",null],
-["u","12/29","凱基金撤回7.2億股現金增資案",2,"N","產業","盤後公布，少了股本稀釋壓力","今天股價反應","cn",null],
-["u","12/29","立端11月純益年增156%",1,"N","產業","盤後公布，EPS 0.68元","今天股價反應","cn",null],
-["u","12/29","鴻華先進估明年營運續成長",1,"N","產業","看好歐洲與紐澳","實際交車數","cn",null],
-["u","12/29","友通營收年增55.5%，股價創一年新高",1,"R","產業","當天漲1.42%","","vd",null],
-["u","12/30","華通11月營收連7個月年增",1,"N","產業","法人估明年EPS年增98%以上","12月營收","lf",null],
-["u","12/30","威強電11月營收連7個月年增",1,"N","產業","法人估明年EPS年增近12%","12月營收","lf",null],
-["u","12/29","饗賓上市申購凍結137億元",1,"R","籌碼","超過7.2萬筆，散戶資金仍活躍","1/5掛牌","ct",null],
-["u","12/30","普發現金1月26日開跑",1,"N","總經","還沒發放，主要利多內需","消費與通路股","cn",null],
-["u","12/29","1月初13檔月配ETF除息，發約56億元",1,"N","籌碼","還沒發放","資金是否回流股市","ct",null],
-["u","12/21","11月外銷訂單年增79.4%，創新高",4,"O","總經","1,309.8億美元；但12/22大盤仍跌853點","下月接單是否降溫","ts",0.9],
-["u","12/28","景氣燈號連12紅，39分",2,"R","總經","比上月少1分，市場反應平淡","領先指標已轉弱","yl",1.9],
-["u","12/29","台灣11月失業率3.31%，連三降",1,"R","總經","對股市影響小","","cw",null],
-["u","12/29","經濟部長：晶片法案對台影響中性",2,"O","美中","當天半導體類股漲1.88%","細則公布後再驗證","u5",null],
-["u","12/15","美國PPI年增5.7%，低於預期",1,"R","總經","被核心PPI偏熱抵銷","1月中的新數據","ch",null],
-["u","12/28","德州製造業產出指數升到20.2",1,"R","總經","前值4.4，但企業活動轉負","1/5 ISM製造業","vm",1.9],
-["u","12/28","西德州原油跌1.29%，收79.89美元",2,"R","能源","空襲古巴沒有推高油價","荷莫茲海峽情勢","vm",1.9],
-["u","12/24","道瓊大漲432點",1,"R","美股","12/28、12/29連兩天小跌","","cp",4.0],
-["u","12/29","標普500距歷史高點只差5.6%",1,"O","美股","整體仍在高檔","50日均線已跌破200日線","eb",null],
-["u","12/28","歐股STOXX 600漲0.44%",1,"R","美股","沒跟著美股跌","","vm",1.9],
-["u","12/23","美中休戰延長到2027年7月10日",4,"O","美中","費半漲1.75%，台股隔天漲769點","中國若反制可能破局","wu",0.3],
-["u","12/28","川普不簽晶片法案，向北京示好",2,"R","美中","12/28只短暫反彈，法案照樣生效","別誤會成法案取消","nb",1.9],
-["u","12/28","川普暗示執行時可能放寬",2,"N","美中","還沒有具體作法","商務部執行細則","cp",1.9],
-["u","12/29","分析：中國可能顧全關係，有限度反制",2,"N","美中","還沒看到措施","1/1後北京的動作","wu",null],
-["u","12/18","美國核准12.7萬顆H200賣到中國",1,"R","美中","新法上路後可能受限","既有許可是否有效","ch",1.3],
-["u","12/16","中方稱川普願多賣晶片給中國",2,"R","美中","費半當天漲約6%，之後被新法抵銷","","ch",null],
-["u","12/21","美國官員稱對台政策不變",1,"R","美中","12/28川普談話又生變數","白宮後續澄清","ch",0.9],
-["u","12/28","古巴沒有反擊，川普稱不再空襲",2,"R","地緣","夜盤從跌493點翻成漲644點","聯合國緊急會議","vm",1.9],
-["u","12/29","投顧：美古衝突若不升級，影響較小",1,"R","地緣","12/29大漲已印證","","u5",null],
-["u","12/29","資安股走強，BUG基金漲2.31%",1,"R","美股","Okta漲4.99%","台灣資安股是否跟漲","st",null],
-["u","12/29","量子股IonQ獲納入標普400，漲8.39%",1,"R","美股","1/4正式納入","","st",null],
-["u","12/28","新法給日本、荷蘭150天調整設備管制",1,"N","美中","有緩衝期，不是馬上全面斷供","兩國是否跟進","at",1.9],
-["d","01/01","晶片出口管制法元旦前後生效",5,"O","美中","12/22、12/23大盤共跌2,250點，12/29反彈","1/4開盤與執行細則","pb",null],
-["d","12/29","中國揚言「堅決反制」",4,"N","美中","只有口頭警告，還沒公布措施","1/1後商務部公告","aj",null],
-["d","12/29","中國可能限制稀土出口",4,"N","美中","美國稀土股已先漲，台股還沒跌","正式限制清單","st",null],
-["d","12/28","川普稱台灣是中國的一部分，攻台難避免",3,"R","美中","12/28盤中重挫831點，收盤跌幅縮小","還會不會加碼發言","vm",1.9],
-["d","12/28","新法要求日、荷150天內跟上設備管制",2,"N","美中","還沒有實際影響","荷蘭、日本表態","at",1.9],
-["d","12/29","台廠要增加客戶查核與稽核成本",1,"N","美中","經濟部說法，金額不明","施行細則","u5",null],
-["d","12/25","新法可能管到晶片產能供應順序",2,"N","美中","條文層面，還沒執行","台積電法說會說明","ch",1.9],
-["d","12/22","美國實體清單新增台灣12筆",2,"R","美中","公告當天大盤跌853點，另有其他利空","是否再擴大","ch",-1.9],
-["d","12/16","美參議員追查10國輝達晶片，含台灣",1,"O","美中","調查還沒結束","國會後續報告","ch",null],
-["d","12/18","美商務部長警告走私晶片將重罰",1,"O","美中","仍在調查","是否點名台廠","ch",1.3],
-["d","12/25","川普：18個月內沒在美蓋廠將課高關稅",1,"N","美中","談話，沒有正式命令","半導體關稅公告","ch",1.9],
-["d","12/29","美國對加拿大汽車關稅加倍到50%",1,"N","美中","1/1才實施","是否真的上路","ct",null],
-["d","12/21","美國研議對韓國課25%關稅",1,"N","美中","還沒定案","是否波及台灣","ch",0.9],
-["d","11/20","傳台積電暫停部分中國客戶先進製程訂單",2,"R","台積電","已過五週","新法是否再收緊","cx",null],
-["d","12/29","外資期貨淨空單重回101,994口",4,"N","籌碼","大漲當天反而加空3,362口","是否連續增加","bt",null],
-["d","12/29","自營商期貨淨空單增到4,364口",1,"N","籌碼","單日增加1,024口","是否續增","wg",null],
-["d","12/29","外資連2天賣台積電",2,"O","籌碼","估賣14.01億，台積電只漲0.94%","權值股沒買盤，大盤難續攻","vd",null],
-["d","12/29","投信連8天賣兆豐金、連10天賣華南金",1,"O","籌碼","金融股表現落後","作帳是否換股","vd",null],
-["d","12/28","外資連5天以上賣廣達、緯穎、技嘉",2,"O","籌碼","AI伺服器股買盤弱","1月上旬12月營收","ct",1.9],
-["d","12/29","外資賣聯茂、台光電",1,"O","籌碼","合計約31億","銅箔基板族群走勢","vd",null],
-["d","12/29","大漲904點，成交只有5,280億元",3,"O","籌碼","和前一天的今年次低量差不多","沒補量，反彈容易熄火","hs",null],
-["d","12/28","735檔下跌，只有260檔上漲",2,"R","籌碼","隔天832檔上漲，已扭轉","","mo",1.9],
-["d","12/28","選擇權未平倉賣買權比降到44.2%",1,"O","籌碼","12/24還有59.95%，偏低屬保守","回到60%以上才算轉強","ve",1.9],
-["d","12/15","投信單日賣超214億元，創紀錄",2,"R","籌碼","當天大盤收36,102，之後已反彈","","ch",null],
-["d","12/29","分析師：外資像補貨，還沒積極加碼",1,"O","籌碼","與期貨加空的動作一致","年後是否續買","yf",null],
-["d","01/04","元旦後可能出現結帳賣壓",2,"N","籌碼","事件還沒發生","1/4起投信買賣超","ch",null],
-["d","12/28","國家隊成本約39,000到40,000點，到價可能調節",1,"N","籌碼","估計值，未經官方證實","指數接近39,000時的賣壓","ch",1.9],
-["d","12/24","小台散戶多空比偏多，21.0%",1,"O","籌碼","散戶偏多時，反彈較不穩","是否繼續升高","bd",4.0],
-["d","12/29","大盤仍比季線低8.4%",3,"O","技術","只算跌深反彈，還不是翻多","季線何時走平","vd",null],
-["d","12/29","季線扣抵值在47,000到49,800點",2,"O","技術","到1月中旬，季線都會快速下彎","壓力線一路往下","hs",null],
-["d","12/29","台新投顧：解套賣壓仍重",2,"O","技術","越往上套牢越多","39,000與4萬點","ts",null],
-["d","12/28","大盤失守38,000點",2,"R","技術","隔天就站回","再跌破才算轉弱","yt",1.9],
-["d","12/29","大盤比一年高點低22%",2,"O","技術","中期空頭結構還在","需站回季線才改善","vd",null],
-["d","12/29","櫃買比一年高點低33.7%",2,"O","技術","雖然單日漲4.11%，跌幅仍深","能否站穩300點","vd",null],
-["d","12/30","微台夜盤跌360點，收38,719",2,"N","技術","日盤還沒開，最低到38,615","今早8:45開盤","tx",null],
-["d","12/29","投顧估2027年低點中位數37,000",1,"N","技術","只比現在低約4.6%","37,208是近期低點","ct",null],
-["d","12/29","反彈以空單回補為主，追價買盤少",2,"O","技術","成交量沒放大，符合這說法","今天量能","vm",null],
-["d","12/30","標普500的50日線跌破200日線",2,"N","美股","2025年4月以來首次，台股還沒開盤","後續是否引發賣壓","st",null],
-["d","12/29","美股耶誕行情還沒出現，連2天跌",1,"O","美股","標普本週跌0.5%","年底最後兩天","ap",null],
-["d","12/30","那斯達克跌0.61%，收24,936",2,"N","美股","收盤在台股大漲之後","今天開盤反應","ap",null],
-["d","12/30","晶片股基金SMH跌1.70%",3,"N","半導體","台股昨天的漲勢還沒消化這件事","今天台積電開盤","st",null],
-["d","12/30","輝達跌1.23%",2,"N","AI","昨晚才發生","AI伺服器股開盤","st",null],
-["d","12/30","美光跌4.54%，長鑫競爭疑慮升高",3,"N","記憶體","昨晚才發生","南亞科、華邦電今天走勢","st",null],
-["d","12/30","Alphabet跌1.59%，Gemini程式碼遭竊",2,"N","AI","公司稱客戶資料未外洩","調查結果","st",null],
-["d","12/29","英特爾、AMD同步走弱",1,"N","半導體","開盤前後分別跌1.60%、1.09%","今晚能否止跌","st",null],
-["d","12/28","OpenAI營收成長放慢，單季燒135億美元",4,"O","AI","金融時報報導，公司未證實","新募資進度","vm",1.9],
-["d","12/28","OpenAI背負約6,000億美元算力承諾",3,"N","AI","付不出來會傷整條供應鏈，還沒發生","甲骨文等合約有無縮減","vm",1.9],
-["d","12/12","OpenAI企業業務落後目標42%",3,"R","AI","報導當天晶片股反而大漲","第四季最終數字","ch",null],
-["d","12/08","小型雲端業者投資預估遭下修約四成",3,"O","AI","當時AI股已跌，趨勢還沒結束","1月下旬大廠財報","ch",null],
-["d","12/27","微軟投資預估遭下修11%",2,"N","AI","還沒反映到訂單","1月下旬財報","ch",1.9],
-["d","12/27","傳軟銀旗下資料中心公司暫緩上市",2,"N","AI","知情人士說法，台股沒明顯反應","是否重啟","ch",1.9],
-["d","12/22","輝達遭標普降評",2,"R","AI","當天跌4.6%，隔天漲回大半","","ch",-1.9],
-["d","12/05","輝達坦承內控缺失，延交季報",3,"O","AI","當天跌7.81%，費半跌6.40%","補交內容與出口調查","vw",null],
-["d","12/15","傳輝達借錢給甲骨文買設備",2,"O","AI","加深循環融資疑慮","甲骨文負債","ch",null],
-["d","12/14","輝達對部分海外客戶只租不賣",1,"N","AI","收錢速度會變慢","財報是否揭露","ch",5.3],
-["d","12/15","傳輝達暫停對中國出貨部分晶片",2,"R","AI","當時輝達跌破120美元，現已回升","新法生效後的範圍","ch",null],
-["d","12/22","輝達併購案遭美歐審查",1,"O","AI","還在審查","核准或否決","ch",-1.9],
-["d","12/25","分析師：新AI模型讓硬體成本大降72%",2,"R","AI","被點名是12/22、12/23重挫主因之一","是否影響伺服器訂單","ak",1.9],
-["d","12/29","傳台積電、日月光、AMD遭駭客勒索",2,"N","台積電","公司未證實，股價沒明顯反應","是否真有資料外洩","yq2",null],
-["d","12/29","缺電成為AI伺服器出貨隱憂",2,"O","AI","重電股漲，伺服器股相對弱","1月營收","u5",null],
-["d","12/29","美國AI監管趨嚴、基礎建設受阻",2,"O","AI","列為台股三大利空之一","新國會法案","ts",null],
-["d","12/29","黃仁勳捐出逾41億元輝達股票",1,"R","AI","消息出來時股價小漲0.55%","","yo",null],
-["d","11/20","日本Datasection傳遭砍單，財測大減",2,"R","AI","台股當天一度失守36,000點","其他新興雲端業者","na",null],
-["d","12/18","美光預告成長放慢",3,"R","記憶體","隔天跌6.22%","下季財測","ch",1.3],
-["d","12/08","NAND合約價一個月跌7.8%",2,"O","記憶體","記憶體股仍弱","12月合約價","ch",null],
-["d","12/29","研調：明年第一季NAND轉跌、DRAM漲幅收斂",3,"N","記憶體","盤後才公布","今天記憶體股開盤","cn",null],
-["d","12/07","伯恩斯坦把美光目標價砍到760美元",2,"R","記憶體","美光當天跌6.73%","","ch",null],
-["d","12/29","威剛逆勢跌4.57%",1,"R","記憶體","大盤大漲時仍下跌，族群偏弱","記憶體股能否止跌","vd",null],
-["d","12/28","SK海力士ADR跌2.37%",1,"R","記憶體","台股隔天沒受拖累","","ct",1.9],
-["d","12/18","中國手機、電腦需求轉弱",1,"O","記憶體","美光財報會議提到","消費電子訂單","ch",1.3],
-["d","12/29","外資調降川湖目標價",1,"O","產業","個股消息","後續是否再砍","u5",null],
-["d","12/29","美時跌5.36%、保瑞跌4.84%",1,"R","產業","生技股沒跟上大漲","","vd",null],
-["d","12/29","億而得重挫9.13%",1,"R","產業","單一個股","","vd",null],
-["d","12/28","禾伸堂折價24.5%辦理現金增資",1,"N","產業","增資價235元，收盤311.5元","繳款前後賣壓","ct",1.9],
-["d","12/28","鴻海、廣達遭00929剔除",1,"R","籌碼","12/29生效，外資仍買鴻海","","yl",1.9],
-["d","12/29","接單動向指數降到48.9",3,"N","總經","低於50代表接單可能降溫，股市沒理會","下月外銷訂單","ts",null],
-["d","12/18","台股本益比約22倍，偏高",1,"O","總經","殖利率越高，壓力越大","第四季獲利能否追上","ch",1.3],
-["d","12/30","川普怒轟Fed是美國最大敵人",1,"N","利率","清晨消息，反映政策不確定","Fed回應","lf",null],
-["d","12/28","美軍空襲古巴",3,"R","地緣","夜盤急跌493點後翻漲644點","是否再升級","vm",1.9],
-["d","12/29","荷莫茲海峽兩艘油輪遇襲",2,"N","能源","油價約80美元，幾乎沒動","航運是否中斷","st",null],
-["d","12/28","伊朗稱4艘油輪觸雷",1,"R","能源","當天油價反而下跌","外電仍無法證實","ch",1.9],
-["d","12/27","葉門港口油輪遭空襲",1,"R","能源","週一油價沒有上漲","","ch",1.9],
-["d","12/28","布蘭特原油仍在90美元以上",2,"O","能源","持續墊高通膨","能否跌破90美元","vm",1.9],
-["d","12/30","美國10年期殖利率升到5.068%",4,"O","利率","前一天5.036%，持續壓抑科技股","站穩5%以上多久","st",null],
-["d","12/29","美國30年期殖利率盤中達5.506%",2,"O","利率","長債持續被賣","後續公債標售","st",null],
-["d","12/30","7年期公債標售，需求2021年底以來最差",2,"N","利率","昨晚才發生","殖利率是否再跳升","st",null],
-["d","12/31","Fed會議紀錄，台灣時間清晨3點公布",3,"N","利率","還沒公布","有多少人支持再升息","vm",null],
-["d","12/10","Fed升息一碼，到4.00%至4.25%",3,"R","利率","會前已充分預期","1/26到1/27會議","vm",null],
-["d","12/27","Fed 1月再升息機率約85%",3,"O","利率","市場已反映大半","1/8就業、1/13通膨","ch",1.9],
-["d","12/30","多數Fed官員預期2027年再升息",2,"O","利率","17人看升，利率逼近5%","1月會後說法","lf",null],
-["d","12/23","美國核心PCE年增3.4%，近3年高",3,"O","總經","殖利率上升，但股市當天照漲","1/13 CPI","ch",0.3],
-["d","12/15","美國核心PPI月增0.4%，是預期兩倍",2,"R","總經","費半當天由紅翻黑","1月新數據","ch",null],
-["d","01/13","美國CPI，前次年增3.7%",2,"N","總經","還沒公布","再升高會加重升息壓力","ch",null],
-["d","12/28","美國11月商品貿易逆差1,627億美元",1,"R","總經","AI設備進口推升","","vm",1.9],
-["d","12/17","台灣央行升息半碼到2.125%",2,"R","利率","隔天大盤仍上漲","3月理監事會","ch",null],
-["d","12/18","日本央行升息到1.5%",1,"R","利率","日股當天照漲1.2%","日圓是否急升","ch",1.3],
-["d","12/28","台灣消費者信心連3跌",1,"R","總經","對股市影響小","就業信心","yl",1.9],
-["d","12/28","景氣領先指標轉弱、M1B變燈",1,"O","總經","資金匯出造成","下月是否續降","yl",1.9],
-["d","12/28","比特幣一度跌破48,000美元",1,"R","美股","空襲消息後很快回穩","風險偏好","vm",1.9],
-["d","12/28","韓股跌2.05%",1,"R","美股","先反映晶片管制","今天韓股開盤","vm",1.9]
-];
-const S={"hs": ["HiStock", "https://histock.tw/%E5%8F%B0%E8%82%A1%E5%A4%A7%E7%9B%A4"], "na": ["壹蘋", "https://news.nextapple.com/finance/20261120/A6B12AB8BD74FCD850D417D2C9996DB6"], "vw": ["方格子 本週復盤", "https://vocus.cc/article/6b137eeefd89780001276be9"], "yq": ["Yahoo股市", "https://tw.stock.yahoo.com/quote/2330.TW"], "nt": ["Newtalk", "https://newtalk.tw/news/view/2026-12-29/1079205"], "tx": ["期交所", "https://www.taifex.com.tw/cht/3/futDailyMarketExcel?commodity_id=TMF&queryType=2&marketCode=1&queryDate=2026%2F12%2F30"], "ts": ["聯合新聞網", "https://udn.com/news/story/7251/9968428"], "cm": ["中時", "https://www.chinatimes.com/realtimenews/20261201004608-260408"], "yq2": ["Yahoo新聞", "https://tw.news.yahoo.com/%E5%BF%AB%E8%A8%8A-%E7%BE%8E%E8%82%A1%E9%96%8B%E7%9B%A4%E8%B2%BB%E5%8D%8A-%E9%82%A3%E6%8C%87-%E5%8F%B0%E7%A9%8D%E9%9B%BBadr%E5%B0%8F%E8%B7%8C-%E5%8F%B0%E6%8C%87%E6%9C%9F%E5%A4%9C%E7%9B%A439k%E6%8B%89%E9%8B%B8%E6%88%B0-144500926.html"], "yl": ["Yahoo股市", "https://tw.stock.yahoo.com/news/%E5%8F%B0%E8%82%A1%E7%9B%A4%E5%89%8D%E8%A6%81%E8%81%9E-%E6%99%AF%E6%B0%A3%E7%87%88%E8%99%9F%E9%80%A312%E7%B4%85%E6%83%9F%E6%98%8E%E5%B9%B4%E9%9C%80%E8%A7%80%E5%AF%9F%E4%B8%89%E5%A4%A7%E8%AE%8A%E6%95%B8-00929%E6%8F%9B%E8%A1%80%E8%81%9A%E7%84%A6%E5%8D%8A%E5%B0%8E%E9%AB%94-211003021.html"], "cn": ["鉅亨網", "https://news.cnyes.com/news/id/6708361"], "mo": ["理財周刊", "https://www.moneyweekly.com.tw/ArticleData/Info/Article/274513/"], "bd": ["台股廣度日報", "https://breadthdaily.com/learn/taifex-positioning/"], "bt": ["今周刊", "https://www.businesstoday.com.tw/article/category/183008/post/202612290047/"], "vd": ["方格子 台股日報", "https://vocus.cc/article/6b33c4a6fd89780001168304"], "u5": ["經濟日報", "https://money.udn.com/money/story/5607/9969820"], "ve": ["方格子 盤後觀察", "https://vocus.cc/article/6b335bf6fd89780001f8fc97"], "cp": ["中央社", "https://news.pchome.com.tw/finance/cna_business/20261228/index-17984150878923922003.html"], "wg": ["玩股網", "https://www.wantgoo.com/futures/institutional-investors/net-open-interest"], "tl": ["經濟日報", "https://money.udn.com/money/story/5607/9969034"], "st": ["StockTitan", "https://www.stocktitan.net/articles/stock-market-today-live-december-29-2026"], "vm": ["方格子 早晨重點", "https://vocus.cc/article/6b3301d3fd89780001e28a18"], "at": ["亞洲時報", "https://asiatimes.com/2026/12/china-eyes-payback-for-us-chip-bill-without-breaking-trade-truce/"], "ch": ["12月對話中查過", ""], "cw": ["鉅亨網", "https://www.cnyes.com/twstock"], "lf": ["理財周刊", "https://www.lifetoutiao.news/369596/"], "mw": ["聯合新聞網", "https://udn.com/news/story/6811/9956464"], "eb": ["Eurasia Business News", "https://eurasiabusinessnews.com/2026/12/29/stock-market-today-december-29-2026-treasury-yields-rise-and-stocks-slip-as-the-santa-rally-stalls/"], "wu": ["WGCU", "https://www.wgcu.org/2026-12-29/china-may-prioritize-relationship-despite-rhetoric-on-u-s-export-control-bills"], "lt": ["自由財經", "https://stock.ltn.com.tw/article/uzdakz4t3cy5"], "nb": ["CNBC", "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html"], "ap": ["美聯社", "https://www.chron.com/business/article/how-major-us-stock-indexes-fared-tuesday-22601829.php"], "aj": ["半島電視台", "https://www.aljazeera.com/news/2026/12/29/trump-snubs-ai-chip-curbs-calls-taiwan-part-of-china-whats-behind-it"], "cx": ["工商時報", "https://www.ctee.com.tw/news/20261120701294-430701"], "yf": ["Yahoo股市", "https://tw.stock.yahoo.com/news/%E5%8F%B0%E8%82%A1%E6%94%B6%E5%BE%A93%E8%90%AC8-%E5%A4%96%E8%B3%87%E5%8A%A0%E7%A2%BC224%E5%84%84-%E4%B8%89%E5%A4%A7%E6%B3%95%E4%BA%BA%E8%81%AF%E6%89%8B%E8%B2%B7%E8%B6%85378-41%E5%84%84%E5%85%83-070239155.html"], "ak": ["Yahoo新聞", "https://tw.news.yahoo.com/%E5%A5%B3%E8%82%A1%E7%A5%9E-ai%E6%8C%81%E8%82%A1%E5%A4%A7%E6%B4%97%E7%89%8C-%E8%BC%9D%E9%81%94%E9%81%AD%E7%A0%8D%E9%80%BE4%E6%88%90-%E5%8F%B0%E7%A9%8D%E9%9B%BB%E7%8D%B2%E8%BF%912-000%E8%90%AC%E7%BE%8E%E5%85%83%E5%8A%A0%E7%A2%BC-064449741.html"], "ct": ["中天", "https://ctinews.com/news/items/zMW5VLAgaN"], "yo": ["Yahoo新聞", "https://tw.news.yahoo.com/%E5%BF%AB%E8%A8%8A-%E7%BE%8E%E8%82%A1%E9%96%8B%E7%9B%A4%E8%B2%BB%E5%8D%8A-%E9%82%A3%E6%8C%87-%E5%8F%B0%E7%A9%8D%E9%9B%BBadr%E5%B0%8F%E8%B7%8C-%E5%8F%B0%E6%8C%87%E6%9C%9F%E5%A4%9C%E7%9B%A439k%E6%8B%89%E9%8B%B8%E6%88%B0-144500926.html"], "yt": ["Yahoo股市", "https://tw.stock.yahoo.com/quote/2330.TW/technical-analysis"], "ms": ["智通財經", "https://cn.investing.com/news/stock-market-news/article-3731079"], "pb": ["PBS／美聯社", "https://www.pbs.org/newshour/politics/trump-says-he-wont-sign-ai-chips-export-control-bill-but-it-can-become-law-without-him"], "wo": ["玩股網", "https://www.wantgoo.com/futures/open-interest"]};
-const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const K={N:'還沒反映',O:'持續反映中',R:'已反映'};
-const sum=(s,k)=>D.filter(x=>x[0]==s&&(!k||x[4]==k)).reduce((a,x)=>a+x[3],0),num=(s,k)=>D.filter(x=>x[0]==s&&x[4]==k).length;
-const U=sum('u'),B=sum('d'),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
-$('hl').textContent='還沒反映的消息，利空比利多重';
-$('sub').textContent=`利多${U}分 − 利空${B}分 = ${sg(U-B)}分，${U<B?'偏空':'偏多'}。只看還沒反映的：${sg(sum('u','N')-sum('d','N'))}分。`;
-const mx=Math.max(...['N','O','R'].flatMap(k=>[sum('u',k),sum('d',k)]));
-$('st').innerHTML=['N','O','R'].map(k=>`<div><b>${K[k]}</b><span class="s">相減 ${sg(sum('u',k)-sum('d',k))}分</span>${['u','d'].map(s=>`<div class="b ${s}" style="width:${sum(s,k)/mx*100}%">${s=='u'?'利多':'利空'} ${sum(s,k)}分・${num(s,k)}條</div>`).join('')}</div>`).join('');
-let f={s:'',k:'N',c:'',q:''},lim=40;
-try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const K={N:'還沒反映',O:'持續中',R:'已反映'};
+const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v),cm=n=>Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const today=new Date(Date.now()+288e5).toISOString().slice(0,10),link=u=>/^https?:\/\//.test(u||'')?E(u):'';
+const load=n=>fetch(`data/${n}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+Promise.all(['news','market','headlines'].map(load)).then(([N,M,H])=>{
+if(!N){$('sub').textContent='資料讀不到，請重新整理。';return}
+const{items:D,px}=trackNews(N,M,today);
+const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.impact,0),num=(s,k)=>D.filter(x=>x.side==s&&x.status==k).length,fl=D.filter(x=>x.flag).length;
+const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
+$('hl').innerHTML=`<span>還沒反映的消息，</span><span>${un==bn?'多空一樣重':bn>un?'利空比利多重':'利多比利空重'}</span>`;
+$('sub').textContent=`利多${U}分 − 利空${B}分 = ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}。只看還沒反映的：${sg(un-bn)}分。`;
+const mx=Math.max(...['N','O','R'].flatMap(k=>[sum('u',k),sum('d',k)]),1);
+$('st').innerHTML=['N','O','R'].map(k=>`<div><b>${K[k]}</b><span class="mut">相減 ${sg(sum('u',k)-sum('d',k))}分</span>${['u','d'].map(s=>`<div class="b ${s=='u'?'up':'dn'}" style="width:${Math.max(sum(s,k)/mx*100,34)}%">${s=='u'?'利多':'利空'} ${sum(s,k)}分・${num(s,k)}條</div>`).join('')}</div>`).join('');
+// 最新數字
+const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v)}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${x?`<small>${E(x)}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
+if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null};
+  let z=p2('TAIEX');if(z){const t=(M.turn||[]).find(r=>r[0]==z[0][0]),c=z[0][1]-z[1][1];tile(`加權指數 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+cm(c),c,t&&`成交${cm(t[1])}億`)}
+  const f=M.tmf||{},nt=f.night&&(!f.day||f.night[0]>f.day[0]),y=nt?f.night:f.day;if(y)tile(`微台${+y[1].slice(4)}月 ${md(y[0])}${nt?'清晨夜盤':'日盤'}`,cm(y[5]),ar(y[6])+cm(y[6]),y[6],`高${cm(y[3])} 低${cm(y[4])}`);
+  const o=(M.oi||[]).at(-1),op=(M.oi||[]).at(-2);if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',c)}
+  const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
+  z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
+  z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
+$('mk').innerHTML=T.join('');$('mk').hidden=!T.length;
+const tm=s=>md(s)+' '+s.slice(11,16),old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
+$('upd').innerHTML=`${M?`行情更新 ${tm(M.updated)}・`:''}狀態判讀 ${tm(N.judged)}${old?'<br><b class="u">行情超過4天沒有更新，自動抓資料可能停了。</b>':''}${M?.err?.length?`<br>這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;
+// 分頁
+const go=v=>{for(const k of['list','news','dates']){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>['news','dates'].includes(location.hash.slice(1))?location.hash.slice(1):'list';
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;history.replaceState(null,'','#'+v);go(v)};addEventListener('hashchange',()=>go(cur()));go(cur());
+// 追蹤表
+let f={s:'',k:'N',c:'',q:''},lim=40;try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}
+if(f.k=='F'&&!fl)f.k='N';
 const bt=(id,key,o)=>{$(id).innerHTML=o.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;lim=40;draw()}};
-bt('side','s',[['','全部'],['u','利多'],['d','利空']]);
-bt('stat','k',[['','全部'],['N','還沒反映'],['O','持續中'],['R','已反映']]);
-$('cat').innerHTML='<option value="">所有分類</option>'+[...new Set(D.map(x=>x[5]))].map(c=>`<option>${E(c)}</option>`).join('');
-$('cat').value=f.c;$('cat').onchange=e=>{f.c=e.target.value;lim=40;draw()};
-$('q').oninput=e=>{f.q=e.target.value.trim().toLowerCase();lim=40;draw()};
-$('more').onclick=()=>{lim+=40;draw()};
+bt('side','s',[['','全部'],['u','利多'],['d','利空']]);bt('stat','k',[['','全部'],['N','還沒反映'],['O','持續中'],['R','已反映'],['F',`要重看 ${fl}`]]);
+$('cat').innerHTML='<option value="">所有分類</option>'+[...new Set(D.map(x=>x.cat))].map(c=>`<option>${E(c)}</option>`).join('');$('cat').value=f.c;if($('cat').selectedIndex<0){f.c='';$('cat').value=''}
+$('cat').onchange=e=>{f.c=e.target.value;lim=40;draw()};$('q').oninput=e=>{f.q=e.target.value.trim().toLowerCase();lim=40;draw()};$('more').onclick=()=>{lim+=40;draw()};
 function draw(){
 for(const[id,key]of[['side','s'],['stat','k']])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==f[key]);
 try{localStorage.setItem('nf',JSON.stringify({s:f.s,k:f.k,c:f.c}))}catch(e){}
-const L=D.filter(x=>(!f.s||x[0]==f.s)&&(!f.k||x[4]==f.k)&&(!f.c||x[5]==f.c)&&(!f.q||(x[2]+x[6]+x[7]).toLowerCase().includes(f.q))).sort((a,b)=>b[3]-a[3]);
-$('cnt').textContent=L.length?`共${L.length}條，影響力大的在前`:'沒有符合的消息，換個條件試試';
-$('ls').innerHTML=L.slice(0,lim).map(x=>{const s=S[x[8]];return `<article class="i ${x[0]}"><div class="n" title="影響力${x[3]}分">${x[0]=='u'?'+':'−'}${x[3]}</div><div><h3>${E(x[2])}</h3><span class="t ${x[4]}">${K[x[4]]}</span><p>${E(x[6])}</p>${x[7]?`<p><b>接著看：</b>${E(x[7])}</p>`:''}<p class="m">${x[1]}・${E(x[5])}${x[9]!=null?`・消息後大盤 ${sg(x[9])}%`:''}・${s[1]?`<a href="${E(s[1])}">${E(s[0])}</a>`:E(s[0])}</p></div></article>`}).join('');
+const L=D.filter(x=>(!f.s||x.side==f.s)&&(!f.k||(f.k=='F'?x.flag:x.status==f.k))&&(!f.c||x.cat==f.c)&&(!f.q||(x.title+x.note+x.next+x.nm).toLowerCase().includes(f.q))).sort((a,b)=>!!b.flag-!!a.flag||b.impact-a.impact||b.date.localeCompare(a.date));
+$('cnt').textContent=L.length?`共${L.length}條，影響力大的在前。百分比是消息後的漲跌。`:f.k=='F'?'目前沒有要重看的消息。':'沒有符合的消息，換個條件試試。';
+$('ls').innerHTML=L.slice(0,lim).map(x=>{const u=link(x.url),h=(x.hist||[]).length>1?x.hist.map(([d,k])=>md(d)+' '+K[k]).join(' → '):'';
+return `<article class="i ${x.side=='u'?'up':'dn'}"><div class="n" title="影響力${x.impact}分">${x.side=='u'?'+':'−'}${x.impact}</div><div><h3>${E(x.title)}</h3><div class="r"><span class="t ${x.status}">${K[x.status]}</span>${x.flag?`<span class="t F">${E(x.flag)}</span>`:''}${x.pc!=null?`<span>${E(x.nm)} <b class="${x.pc>0?'u':x.pc<0?'d':''}">${sg(x.pc)}%</b> <span class="mut">${x.say}</span></span>`:x.wait?`<span class="mut">${E(x.nm)} ${x.wait}</span>`:''}</div><p>${E(x.note)}</p>${x.next?`<p><b>接著看：</b>${E(x.next)}</p>`:''}<p class="m">${md(x.date)}・${E(x.cat)}・${u?`<a href="${u}" target="_blank" rel="noopener">${E(x.src)}</a>`:E(x.src)}${h?`<br>${h}`:''}</p></div></article>`}).join('');
 $('more').hidden=L.length<=lim}
 draw();
-}</script></body></html>
+// 最新新聞
+let nl=40;const HI=H?.items||[],fresh=HI.filter(x=>x.at>N.judged).length;
+const drawN=()=>{$('nh').textContent=HI.length?`自動抓的標題，還沒判讀利多或利空。${fresh?`標「新」的${fresh}則，是上次判讀之後才出來的。`:'上次判讀之後，還沒有新標題。'}`:'還沒有抓到新聞。';
+$('nl').innerHTML=HI.slice(0,nl).map(x=>`<div class="h"><a href="${link(x.u)}" target="_blank" rel="noopener">${x.at>N.judged?'<span class="new">新</span>':''}${E(x.t)}</a><span class="mut">${tm(x.at)}・${E(x.s)}</span></div>`).join('');$('nmore').hidden=HI.length<=nl};
+$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
+$('cal').innerHTML=(N.cal||[]).filter(r=>r[0]>=today).map(r=>`<li><b>${md(r[0])}（${'日一二三四五六'[new Date(r[0]+'T00:00:00Z').getUTCDay()]}）</b><span>${r[1]?E(r[1])+' ':''}${E(r[2])}</span></li>`).join('')||'<li>目前沒有排定的日期。</li>';
+})}</script>
+</body></html>

@@ -140,8 +140,13 @@ await step('外資期貨未平倉', async () => {
   }
 });
 await step('微台', async () => {
-  const s = await get('https://www.taifex.com.tw/cht/3/futDataDown', { big5: 1, body: `down_type=1&commodity_id=TMF&commodity_id2=&queryStartDate=${slash(addDay(today, -9))}&queryEndDate=${slash(addDay(today, [0, 6].includes(twNow().getUTCDay()) ? 3 : 0))}` });
-  const rows = csv(s).filter(r => /^\d{4}\/\d\d\/\d\d$/.test(r[0]) && /^\d{6}$/.test(r[2]) && num(r[6]));
+  // 夜盤記在下一個交易日底下，週末、連假時日期會往後跳，所以先往後幾天查，查不到再退回今天
+  let rows = [];
+  for (const n of [4, 3, 2, 1, 0, -1]) {
+    const s = await get('https://www.taifex.com.tw/cht/3/futDataDown', { big5: 1, gap: 1200, body: `down_type=1&commodity_id=TMF&commodity_id2=&queryStartDate=${slash(addDay(today, n - 12))}&queryEndDate=${slash(addDay(today, n))}` });
+    rows = csv(s).filter(r => /^\d{4}\/\d\d\/\d\d$/.test(r[0]) && /^\d{6}$/.test(r[2]) && num(r[6]));
+    if (rows.length) { console.log('微台查到', addDay(today, n)); break; }
+  }
   if (!rows.length) throw new Error('沒有資料');
   const pick = night => { const a = rows.filter(r => (r[17] === '盤後') === night), d = a.map(r => r[0]).sort().at(-1), r = a.filter(r => r[0] === d).sort((x, y) => x[2].localeCompare(y[2]))[0]; return r && [d.replaceAll('/', '-'), r[2], ...[3, 4, 5, 6, 7].map(i => num(r[i]))]; };
   tmf = { day: pick(false), night: pick(true) }; // [交易日, 合約, 開, 高, 低, 收, 漲跌]

@@ -1,0 +1,12 @@
+name: 測試新聞來源
+on:
+  push:
+    branches: [auto-update-test]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/probe.mjs
