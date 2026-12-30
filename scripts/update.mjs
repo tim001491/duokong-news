@@ -195,10 +195,10 @@ for (let i = 0; i < FEEDS.length; i += 6) await Promise.all(FEEDS.slice(i, i + 6
 // 公司重大訊息：證交所、櫃買中心每天公布的前一日清單
 for (const [url, c, n, d, t, j] of [['https://openapi.twse.com.tw/v1/opendata/t187ap04_L', '公司代號', '公司名稱', '發言日期', '發言時間', '主旨 '], ['https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O', 'SecuritiesCompanyCode', 'CompanyName', '發言日期', '發言時間', '主旨']]) try {
   for (const r of await get(url, { json: 1 })) {
-    const subj = String(r[j] ?? r['主旨'] ?? r['主旨 '] ?? '').replace(/\s+/g, ''), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');
+    const cjk = s => String(s ?? '').replace(/[ \t\r\n]+/g, ' ').replace(/([\u4e00-\u9fff，。、：；（）]) (?=[\u4e00-\u9fff，。、：；（）])/g, '$1').trim(), subj = cjk(r[j] ?? r['主旨'] ?? r['主旨 ']), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');
     if (!m || !keepNotice(r[c], subj, new Set(stocks))) continue;
     const at = `${+m[1] + 1911}-${m[2]}-${m[3]}T${h.slice(0, 2)}:${h.slice(2, 4)}:${h.slice(4)}+08:00`, u = `https://mops.twse.com.tw/mops/#/web/t05st01?co=${r[c]}&t=${m[2]}${m[3]}${h}`;
-    if (Date.parse(at) > cut && !seen.has(u)) seen.set(u, { t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: '公開資訊觀測站', u, at, k: 'of' });
+    if (Date.parse(at) > cut && !seen.has(u)) seen.set(u, { t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: '公開資訊觀測站', u, at, k: 'of', d: cjk(String(r['說明'] ?? '').replace(/\r?\n(?=\d+\.)/g, '¶').replace(/\r?\n/g, '')).replace(/¶/g, '\n').slice(0, 900) });
   }
 } catch (e) { headErr.push('公開資訊觀測站'); console.log('✗ 重大訊息', e.message); }
 // 英文標題機器翻譯；公司名或數字對不上就不用，保留英文
@@ -225,7 +225,7 @@ const changed = JSON.stringify(was) !== JSON.stringify(out) || JSON.stringify(ol
 if (Object.keys(out.px).length && (changed || nHead)) {
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
-  fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+  fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","src":${JSON.stringify([...new Set([...FEEDS.map(f => f[0]), '公開資訊觀測站'])])},"err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 }
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
 console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), `\n新標題 ${nHead} 則，去重複後共 ${items.length} 組`, err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');

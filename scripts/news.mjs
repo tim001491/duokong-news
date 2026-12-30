@@ -50,6 +50,7 @@ const EN = [
   [4, /\b(Taiwan|TSMC|Nvidia|semiconductors?|chip ?makers?|chips?|Micron|CXMT|SK Hynix|export controls?|rare earths?|Hormuz|FOMC|Fed(eral Reserve)?|rate (hikes?|cuts?|rises?|increases?)|interest rates?)\b/i],
   [3, /\b(Treasur(y|ies)|yields?|inflation|Nasdaq|S&P 500|Wall Street|stock futures|Markets Wrap|OpenAI|Anthropic|Oracle|CoreWeave|AMD|Intel|Broadcom|ASML|Samsung|data cent(er|re)s?|tariffs?|payrolls?|jobs report|Jensen Huang|Warsh)\b/i],
   [2, /\b(AI|artificial intelligence|China|Beijing|Xi|oil|crude|equities|stocks?|bonds?|recession|Google|Alphabet|Microsoft|Meta|Musk|SpaceX|Trump|Iran|Cuba|gold|dollar|bitcoin)\b/i],
+  [-9, /^Opinion|our (next|latest) moves?|Investing Club|our \w+ investment case|how \w+ \w+ is trading|positioning our portfolio|worth watching this week/i],
   [-6, /\b(recipe|watch(es)?|divorce|retire(e|es|ment)|401\(?k|siblings?|brother|sister|estate|wedding|football|league|soccer|cricket|movie|album|travel|hotel|restaurant|dating|Premier League|my (late|wife|husband|dad|mom|father|mother)|here'?s what to know about your)\b/i],
 ];
 // 川普貼文只留跟市場有關的
@@ -122,10 +123,19 @@ export function goodTranslation(en, zh) {
   const low = zh.toLowerCase().replace(/臺/g, '台');
   for (const [e, c] of Object.entries(NAME)) if (c && new RegExp(`\\b${e}\\b`).test(en) && !low.includes(c) && !low.includes(e.toLowerCase()) && !(c === '中國' && /中/.test(low)) && !(c === '台灣' && /台/.test(low)) && !(c === '日本' && /日/.test(low))) return false;
   if (/長江存儲/.test(zh) && !/YMTC|Yangtze Memory/i.test(en)) return false;
-  const n = s => (s.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []);
-  const z = n(zh); return n(en).filter(d => d.length > 1).every(d => z.includes(d));
+  if (/罷工/.test(zh) && !/union|worker|labor|labour|walkout/i.test(en)) return false; // strike 在這裡多半是空襲
+  // 數字連單位一起核對：million＝百萬（或換成億、萬），billion＝十億（或億、兆），trillion＝兆
+  const flat = s => s.replace(/(\d),(?=\d{3})/g, '$1'), Z = flat(zh);
+  const has = (v, unit) => new RegExp(`(?<![\\d.])${String(+v.toFixed(6)).replace('.', '\\.')}(?:\\.0+)?(?![\\d]|\\.\\d)\\s*(?:${unit})`, 'i').test(Z);
+  const F = flat(en);
+  for (const m of F.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*(million|billion|trillion|[MBT]\b)?/gi)) {
+    const v = +m[1], u = (m[2] || '')[0]?.toLowerCase();
+    const ok = u === 'm' ? has(v / 100, '億') || has(v * 100, '萬') || has(v, '百萬|million|M\\b') : u === 'b' ? has(v * 10, '億') || has(v / 1000, '兆') || has(v, '十億|billion|B\\b') : u === 't' ? has(v, '兆|trillion|T\\b') || has(v * 10000, '億') : (Number.isInteger(v) && v < 10 && F[m.index + m[1].length] !== '%') || has(v, '');
+    if (!ok) return false;
+  }
+  return true;
 }
-export const polish = z => z.replace(/臺灣/g, '台灣').replace(/美國國庫券|國庫券|美國國債|美國公債/g, '美債').replace(/霍爾木茲/g, '荷莫茲').replace(/Nvidia|NVIDIA|英偉達/g, '輝達').replace(/TSMC/g, '台積電').replace(/美聯儲|聯邦儲備委員會|聯邦儲備系統|Fed(?![a-z])/g, '聯準會').replace(/。$/, '').replace(/\s*([，。：；！？])\s*/g, '$1').replace(/([\u4e00-\u9fff]) (?=[\u4e00-\u9fff])/g, '$1').trim();
+export const polish = z => z.replace(/\s*[（(][A-Za-z][A-Za-z0-9 .&'’-]*[）)]/g, '').replace(/臺灣/g, '台灣').replace(/標準普爾/g, '標普').replace(/（CXMT）/g, '').replace(/美國國庫券|國庫券|美國國債|美國公債/g, '美債').replace(/霍爾木茲/g, '荷莫茲').replace(/Nvidia|NVIDIA|英偉達/g, '輝達').replace(/TSMC/g, '台積電').replace(/美聯儲|聯邦儲備委員會|聯邦儲備系統|Fed(?![a-z])/g, '聯準會').replace(/。$/, '').replace(/\s*([，。：；！？])\s*/g, '$1').replace(/([\u4e00-\u9fff]) (?=[\u4e00-\u9fff])/g, '$1').trim();
 // 聯準會公告的標題固定，直接用中文
 const fedDay = t => { const m = t.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d+(?:\s*[-–]\s*\d+)?)/); return m ? `（${'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1].slice(0, 3)) / 3 + 1}/${m[2].replace(/\s/g, '')}）` : ''; };
 export const fedTitle = t => /Minutes of the Federal Open Market/i.test(t) ? `聯準會公布會議紀錄${fedDay(t)}` : /FOMC statement/i.test(t) ? '聯準會公布利率決議聲明' : /economic projections/i.test(t) ? '聯準會公布經濟預測和利率點陣圖' : /discount rate meetings/i.test(t) ? '聯準會公布貼現率會議紀錄' : '';

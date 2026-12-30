@@ -39,7 +39,7 @@ const lastTW = M.px.TAIEX.at(-1)[0];
 for (const a of C.add || []) {
   const { h, ...v } = a, n = h != null ? H[h] : null;
   if (h != null && !n) { bad.push(`新增「${a.title}」：沒有第 ${h} 則標題`); continue; }
-  const x = { id: '', side: v.side, date: v.date || n?.at.slice(0, 10) || today, title: v.title, impact: v.impact, status: v.status, cat: v.cat, note: v.note, next: v.next || '', src: v.src || n?.s, url: v.url || n?.u || '', track: v.track || 'TAIEX', base: v.base === undefined ? (v.ev ? null : lastTW) : v.base, ...(v.ev ? { ev: v.ev } : {}), ...(v.after ? { after: true } : {}), chk: today, hist: [[today, v.status]] };
+  const x = { id: '', side: v.side, date: v.date || (n?.a0 || n?.at)?.slice(0, 10) || today, title: v.title, impact: v.impact, status: v.status, cat: v.cat, note: v.note, next: v.next || '', src: v.src || n?.s, url: v.url || n?.u || '', track: v.track || 'TAIEX', base: v.base === undefined ? (v.ev ? null : lastTW) : v.base, ...(v.ev ? { ev: v.ev } : {}), ...(v.after ? { after: true } : {}), chk: today, hist: [[today, v.status]] };
   if (top[x.side] === undefined) { bad.push(`新增「${a.title}」：side 錯`); continue; }
   if (N.items.some(y => y.title === x.title)) bad.push(`標題重複：${x.title}`);
   x.id = x.side + String(++top[x.side]).padStart(3, '0'); check(x, `新增「${a.title}」`); N.items.push(x); log.push(`新增 ${x.id} ${x.title}`);

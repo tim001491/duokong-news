@@ -32,10 +32,11 @@
 <div class="f"><div class="w"><div class="g" id="side"></div><div class="g" id="stat"></div></div></div>
 <div class="w"><div class="g" style="margin-top:8px"><select id="cat" aria-label="分類"></select><input id="q" type="search" placeholder="搜尋，例如 台積電" aria-label="搜尋"></div>
 <p class="mut" id="cnt" aria-live="polite"></p><div id="ls"></div><button class="more" id="more">再看40條</button></div></section>
-<style>.h{padding:11px 0;border-bottom:1px solid var(--line)}.h a{font-weight:500;text-decoration:none;display:block;line-height:1.45}.h a:hover{text-decoration:underline}.new{background:var(--flag);color:#151515;font-size:12px;font-weight:700;padding:0 6px;margin-right:6px}
+<style>.h{padding:11px 0;border-bottom:1px solid var(--line)}.h a{font-weight:500;text-decoration:none;line-height:1.45}.h>.mut,.h li>.mut{display:block}.h a:hover{text-decoration:underline}.h details{margin-top:2px}.h summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0;list-style-position:inside}.h li{padding:7px 0 7px 12px;border-left:3px solid var(--line);font-size:15px}
+.h .dd{white-space:pre-line;font-size:14px;line-height:1.6;border-left:3px solid var(--line);padding-left:12px;overflow-wrap:anywhere}.h .o{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:2px}.new{background:var(--flag);color:#151515;font-size:12px;font-weight:700;padding:0 6px;margin-right:6px}
 .cal li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.cal b{white-space:nowrap}
 .nt{padding-block:20px 40px}.nt p{margin-bottom:8px}</style>
-<section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><p class="mut" id="nh" style="padding-top:12px"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button></div></section>
+<section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="nk" style="margin-top:10px"></div><div class="g"><input id="nq" type="search" placeholder="搜尋新聞，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="nh" aria-live="polite"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div></section>
 <section id="v-dates" role="tabpanel" aria-labelledby="t-dates" hidden><div class="w"><p class="mut" style="padding-top:12px">日期過了，相關消息會自動標成「要重看」。時間都是台灣時間。</p><ul class="cal" id="cal"></ul></div></section>
 <div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力，由Claude判讀，不是自動算的。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、Yahoo Finance，以及各則附上的新聞連結。這不是投資建議。</p></div>
 <script src="calc.js"></script>
@@ -85,11 +86,17 @@ $('ls').innerHTML=L.slice(0,lim).map(x=>{const u=link(x.url),h=(x.hist||[]).leng
 return `<article class="i ${x.side=='u'?'up':'dn'}"><div class="n" title="影響力${x.impact}分">${x.side=='u'?'+':'−'}${x.impact}</div><div><h3>${E(x.title)}</h3><div class="r"><span class="t ${x.status}">${K[x.status]}</span>${x.flag?`<span class="t F">${E(x.flag)}</span>`:''}${x.pc!=null?`<span>${E(x.nm)} <b class="${x.pc>0?'u':x.pc<0?'d':''}">${sg(x.pc)}%</b> <span class="mut">${x.say}</span></span>`:x.wait?`<span class="mut">${E(x.nm)} ${x.wait}</span>`:''}</div><p>${E(x.note)}</p>${x.next?`<p><b>接著看：</b>${E(x.next)}</p>`:''}<p class="m">${md(x.date)}・${E(x.cat)}・${u?`<a href="${u}" target="_blank" rel="noopener">${E(x.src)}</a>`:E(x.src)}${h?`<br>${h}`:''}</p></div></article>`}).join('');
 $('more').hidden=L.length<=lim}
 draw();
-// 最新新聞
-let nl=40;const HI=H?.items||[],fresh=HI.filter(x=>x.at>N.judged).length;
-const drawN=()=>{$('nh').textContent=HI.length?`自動抓的標題，還沒判讀利多或利空。${fresh?`標「新」的${fresh}則，是上次判讀之後才出來的。`:'上次判讀之後，還沒有新標題。'}`:'還沒有抓到新聞。';
-$('nl').innerHTML=HI.slice(0,nl).map(x=>`<div class="h"><a href="${link(x.u)}" target="_blank" rel="noopener">${x.at>N.judged?'<span class="new">新</span>':''}${E(x.t)}</a><span class="mut">${tm(x.at)}・${E(x.s)}</span></div>`).join('');$('nmore').hidden=HI.length<=nl};
-$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
+// 最新新聞：同一件事併成一組；英文附機器翻譯
+const HI=H?.items||[],isNew=x=>(x.a0||x.at)>N.judged,outs=x=>new Set([x.s,...(x.m||[]).map(y=>y.s)]).size;
+const NK={'':()=>1,hot:x=>outs(x)>1,en:x=>x.k=='en',tr:x=>x.k=='tr'||/川普|Trump/.test((x.z||'')+x.t),of:x=>x.k=='of'||x.s=='聯準會'};let nf='',nq='',nl=40;
+$('nk').innerHTML=[['','全部'],['hot','多家報導'],['en','英文外媒'],['tr','川普'],['of','官方公告']].map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
+const src=x=>E(x.s)+(x.k=='en'||x.k=='tr'?'・英文':''),ttl=x=>`<a href="${link(x.u)}" target="_blank" rel="noopener">${E(x.z||x.t)}${x.z&&x.k!='of'?`<span class="o" lang="en">${E(x.t)}</span>`:''}</a>`;
+const drawN=()=>{for(const b of $('nk').children)b.setAttribute('aria-pressed',b.dataset.v==nf);
+const L=HI.filter(x=>NK[nf](x)&&(!nq||[x,...(x.m||[])].some(y=>((y.z||'')+y.t+y.s).toLowerCase().includes(nq))));if(nf=='hot')L.sort((a,b)=>outs(b)-outs(a)||b.at.localeCompare(a.at));
+const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${nf=='hot'?'越多家報導的越前面':'最新的在前'}。還沒判讀利多或利空${w?`，標「新」的${w}則是上次判讀後才出來的`:''}。`:HI.length?'沒有符合的新聞。':'還沒有抓到新聞。';
+$('nl').innerHTML=L.slice(0,nl).map(x=>{const m=x.m||[],c=x.n||m.length;return `<div class="h">${isNew(x)?'<span class="new">新</span>':''}${ttl(x)}<span class="mut">${tm(x.at)}・${src(x)}</span>${m.length?`<details><summary>同一件事還有${c}則</summary><ul>${m.map(y=>`<li>${ttl(y)}<span class="mut">${tm(y.at)}・${src(y)}</span></li>`).join('')}</ul></details>`:''}${x.d?`<details><summary>看公告內容</summary><p class="dd">${E(x.d)}</p></details>`:''}</div>`}).join('');$('nmore').hidden=L.length<=nl};
+$('nk').onclick=e=>{const b=e.target.closest('button');if(!b)return;nf=b.dataset.v;nl=40;drawN()};$('nq').oninput=e=>{nq=e.target.value.trim().toLowerCase();nl=40;drawN()};$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
+$('ns').innerHTML=`${H?.src?.length?`<b>自動抓的${H.src.length}個來源：</b>${E(H.src.join('、'))}。`:''}已去掉重複和跟市場無關的。英文標題是機器翻譯，請以原文為準。川普貼文來自第三方存檔網站。${H?.err?.length?`<br>這次沒連上：${E(H.err.join('、'))}`:''}`;
 $('cal').innerHTML=(N.cal||[]).filter(r=>r[0]>=today).map(r=>`<li><b>${md(r[0])}（${'日一二三四五六'[new Date(r[0]+'T00:00:00Z').getUTCDay()]}）</b><span>${r[1]?E(r[1])+' ':''}${E(r[2])}</span></li>`).join('')||'<li>目前沒有排定的日期。</li>';
 })}</script>
 </body></html>
