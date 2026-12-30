@@ -45,13 +45,15 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 
 ## 檔案
 
-- `index.html`：網頁；`calc.js`：算消息後漲跌和要不要重看
+- `index.html`：網頁的版面；`app.js`：網頁的程式；`calc.js`：算消息後漲跌和要不要重看
 - `data/news.json`：200 條消息和重要日期（判讀結果）
 - `data/market.json`、`data/headlines.json`：自動抓的行情和新聞標題
 - `scripts/news.mjs`：新聞來源、篩選、分組、翻譯檢查
 - `scripts/market.mjs`：行情的網址、讀法、缺什麼補什麼
-- `netlify/functions/`：打開網頁時當場抓新聞、行情；`netlify.toml`：Netlify 設定
+- `netlify/functions/`：打開網頁時當場抓新聞、行情；`netlify.toml`：Netlify 設定和安全設定
 - `scripts/update.mjs`：抓行情和新聞（`MODE=auto` 自己判斷要不要抓行情）；`.github/workflows/update.yml`：定時執行
 - `scripts/brief.mjs`、`scripts/apply.mjs`：判讀時用的整理和寫回工具
 
 網頁設了 `noindex`，不會出現在 Google 搜尋，但知道網址的人都看得到。內容不是投資建議。
+
+`netlify.toml` 裡的安全設定（Content-Security-Policy）只讓網頁執行自己的程式檔。Netlify 免費版加在右下角的標誌也因此不會出現，這是使用者要求的。以後要加流量統計、廣告這類外面的服務，要先在那裡加上它的網址；網頁的程式也要寫在 `app.js`，直接寫進 `index.html` 不會執行。
