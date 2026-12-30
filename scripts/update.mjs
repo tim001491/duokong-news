@@ -1,8 +1,9 @@
 // 自動抓行情和新聞標題，存成 data/market.json、data/headlines.json
 // 由 GitHub Actions 定時執行（.github/workflows/update.yml），不需要密碼或金鑰
+// MODE=full 全部抓；MODE=news 只抓新聞；MODE=auto 該出來的行情還沒抓到才抓行情（定時執行用這個）
 // 判讀結果在 data/news.json，這支程式只讀不改
 import fs from 'node:fs';
-import { FEEDS, keep, clean, group, goodTranslation, polish, fedTitle, keepNotice } from './news.mjs';
+import { collect, stamp } from './news.mjs';
 
 const F = { market: 'data/market.json', head: 'data/headlines.json', news: 'data/news.json' };
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
@@ -12,14 +13,12 @@ const num = s => { const v = parseFloat(String(s ?? '').replace(/[,%$\s]/g, ''))
 const r2 = v => Math.round(v * 100) / 100;
 const twNow = () => new Date(Date.now() + 8 * 3600e3);
 const today = twNow().toISOString().slice(0, 10);
-const stamp = d => new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 19) + '+08:00';
 const addDay = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const roc = s => { const m = String(s).trim().match(/^(\d{2,3})\/(\d{1,2})\/(\d{1,2})$/); return m ? `${+m[1] + 1911}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null; };
 const flat = s => s.replaceAll('-', '');
-const FULL = process.env.MODE !== 'news'; // MODE=news：只抓新聞，不碰行情
 const err = [];
 
-async function get(url, { body, big5, json, gap = 0 } = {}) {
+async function get(url, { body, big5, json, gap = 0 } = {}) { // 失敗會再試兩次
   let last = '';
   for (let t = 0; t < 3; t++) {
     try {
@@ -59,6 +58,32 @@ const stocks = track.filter(isTW), foreign = track.filter(s => !isTW(s) && s !==
 const need = {}; // 每個標的最早要從哪一天開始有價格
 for (const x of news) if (x.track && x.base && (!need[x.track] || x.base < need[x.track])) need[x.track] = x.base;
 const first = Object.entries(need).filter(([s]) => isTW(s) || s === 'TAIEX' || s === 'TPEX').map(([, d]) => d).sort()[0] || addDay(today, -30);
+
+// ---------- 這次要不要抓行情 ----------
+// 各種資料大約幾點出來（台灣時間）、星期幾、怎樣算已經抓到
+const lastDay = o => Object.keys(o || {}).sort().at(-1) || '';
+const SLOT = [
+  ['06:10', [2, 3, 4, 5, 6], d => lastDay(px.SPX) >= addDay(d, -1)], // 美股收盤、微台夜盤
+  ['14:30', [1, 2, 3, 4, 5], d => lastDay(px.TAIEX) >= d],           // 台股收盤
+  ['15:20', [1, 2, 3, 4, 5], d => lastDay(oi) >= d && lastDay(inst) >= d], // 外資期貨、三大法人
+  ['21:20', [1, 2, 3, 4, 5], d => lastDay(margin) >= d],             // 融資
+];
+function wantMarket(now, last) {
+  for (let n = 0; n < 6; n++) {
+    const d = addDay(new Date(now + 8 * 3600e3).toISOString().slice(0, 10), -n), w = new Date(d + 'T00:00:00Z').getUTCDay();
+    for (const [t, days, got] of [...SLOT].reverse()) {
+      const at = Date.parse(`${d}T${t}:00+08:00`);
+      if (!days.includes(w) || at > now) continue;
+      if (last < at) return `${d} ${t} 的資料出來後還沒抓過`;
+      if (!got(d) && now - last > 40 * 6e4 && now - at < 4 * 36e5) return `${d} ${t} 的資料上次還沒出來，再試一次`;
+      return '';
+    }
+  }
+  return '太久沒抓';
+}
+const MODE = process.env.MODE || 'full', why = MODE === 'auto' ? wantMarket(Date.now(), Date.parse(old.updated || 0) || 0) : MODE === 'full' ? '指定全部抓' : '';
+const FULL = !!why;
+console.log(FULL ? `抓行情和新聞（${why}）` : '只抓新聞');
 
 if (FULL) {
 // ---------- 證交所、櫃買中心：每月指數 ----------
@@ -167,56 +192,9 @@ for (const s of foreign) await step(LABEL[s] || s, async () => {
 }
 names.TAIEX = '大盤'; names.TPEX = '櫃買';
 
-// ---------- 新聞標題（來源、篩選、去重複都在 news.mjs；只存標題、來源、連結） ----------
-const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(ent(m[1])) : ''; };
-const when = (s, tz = '') => { s = s.replace(/^(\w{3}),(\d)/, '$1, $2'); if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d$/.test(s)) s = s.replace(' ', 'T') + (tz || '+08:00'); return new Date(s); };
-const cut = Date.now() - 72 * 36e5, headErr = [], seen = new Map(), skip = /^(美時)$/;
-const flatOld = read(F.head, { items: [] }).items.flatMap(({ m = [], a0, at0, n, ...x }) => [{ ...x, at: at0 || x.at }, ...m]);
-for (const x of flatOld) if (x.k && Date.parse(x.at) > cut) seen.set(x.u, x);
-const hadOld = seen.size;
-const twNames = [...stocks.map(s => (names[s] || '').replace(/-.*$/, '')), '台達電', '緯創', '日月光', '奇鋐', '世芯', '技嘉', '智邦', '群創', '友達'].filter(n => n.length > 1 && !skip.test(n));
-const NM = new RegExp(twNames.join('|')), stat = {};
-const feed = async ([src, kind, url, o = {}]) => {
-  try {
-    const s = await get(url), c = stat[src] ||= [0, 0]; let n = 0;
-    for (const m of s.matchAll(/<(item|entry)[\s>]([\s\S]*?)<\/\1>/g)) {
-      let t = tag(m[2], 'title'); const u = tag(m[2], 'link') || (m[2].match(/<link[^>]*href="([^"]+)/) || [])[1] || '', d = when(tag(m[2], 'pubDate') || tag(m[2], 'dc:date') || tag(m[2], 'updated'), o.tz);
-      if (!t || !/^https?:\/\//.test(u) || isNaN(d)) continue;
-      n++; c[0]++;
-      if (d > Date.now() + 36e5 || +d < cut || seen.has(u) || !keep(t, kind, o, NM)) continue;
-      t = clean(t, o); c[1]++;
-      const x = { t, s: src, u, at: stamp(d), k: kind };
-      if (kind === 'tr') x.t = t.length > 230 ? t.slice(0, 230).replace(/\s+\S*$/, '') + '…' : t;
-      if (src === '聯準會') { const z = fedTitle(t); if (z) x.z = z; }
-      seen.set(u, x);
-    }
-    if (!n) throw new Error('沒有讀到新聞');
-  } catch (e) { headErr.push(src); console.log('✗ 新聞', src, url.slice(0, 60), e.message); }
-};
-for (let i = 0; i < FEEDS.length; i += 6) await Promise.all(FEEDS.slice(i, i + 6).map(feed));
-// 公司重大訊息：證交所、櫃買中心每天公布的前一日清單
-for (const [url, c, n, d, t, j] of [['https://openapi.twse.com.tw/v1/opendata/t187ap04_L', '公司代號', '公司名稱', '發言日期', '發言時間', '主旨 '], ['https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O', 'SecuritiesCompanyCode', 'CompanyName', '發言日期', '發言時間', '主旨']]) try {
-  for (const r of await get(url, { json: 1 })) {
-    const cjk = s => String(s ?? '').replace(/[ \t\r\n]+/g, ' ').replace(/([\u4e00-\u9fff，。、：；（）]) (?=[\u4e00-\u9fff，。、：；（）])/g, '$1').trim(), subj = cjk(r[j] ?? r['主旨'] ?? r['主旨 ']), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');
-    if (!m || !keepNotice(r[c], subj, new Set(stocks))) continue;
-    const at = `${+m[1] + 1911}-${m[2]}-${m[3]}T${h.slice(0, 2)}:${h.slice(2, 4)}:${h.slice(4)}+08:00`, u = `https://mops.twse.com.tw/mops/#/web/t05st01?co=${r[c]}&t=${m[2]}${m[3]}${h}`;
-    if (Date.parse(at) > cut && !seen.has(u)) seen.set(u, { t: `${r[n].trim()}（${r[c]}）${subj.replace(/^(公告)?本公司|^公告/, '').slice(0, 60)}`, s: '公開資訊觀測站', u, at, k: 'of', d: cjk(String(r['說明'] ?? '').replace(/\r?\n(?=\d+\.)/g, '¶').replace(/\r?\n/g, '')).replace(/¶/g, '\n').slice(0, 900) });
-  }
-} catch (e) { headErr.push('公開資訊觀測站'); console.log('✗ 重大訊息', e.message); }
-// 英文標題機器翻譯；公司名或數字對不上就不用，保留英文
-let chars = 0, okT = 0, badT = 0;
-for (const x of [...seen.values()].filter(x => (x.k === 'en' || x.k === 'tr' || x.s === '聯準會') && !x.z && !x.nz).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 45)) {
-  if (chars + x.t.length > 4600) break;
-  try {
-    const j = await get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(x.t)}&langpair=en|zh-TW`, { json: 1, gap: 300 });
-    if (j.quotaFinished || +j.responseStatus !== 200) { console.log('翻譯額度用完，先放英文'); break; }
-    chars += x.t.length; const z = polish(j.responseData?.translatedText || '');
-    if (goodTranslation(x.t, z)) { x.z = z; okT++; } else { x.nz = 1; badT++; console.log('不採用譯文：', x.t.slice(0, 80), '→', z.slice(0, 60)); }
-  } catch (e) { console.log('翻譯失敗', e.message); break; }
-}
-const nHead = seen.size - hadOld, items = group([...seen.values()], 0.26).slice(0, 320).map(x => x.m?.length > 14 ? { ...x, n: x.m.length, m: x.m.slice(0, 14) } : x);
-console.log('新聞', Object.entries(stat).map(([k, v]) => `${k}${v[1]}/${v[0]}`).join('、'), `｜譯文採用${okT}、不採用${badT}`);
+// ---------- 新聞（來源、篩選、去重複、翻譯都在 news.mjs；只存標題、來源、連結） ----------
+const nm = [...new Set([...stocks.map(s => (names[s] || '').replace(/-.*$/, '')), '台達電', '緯創', '日月光', '奇鋐', '世芯', '技嘉', '智邦', '群創', '友達'])].filter(n => n.length > 1 && n !== '美時');
+const { items, ...head } = await collect({ get, old: read(F.head, {}), names: nm, tracked: stocks, log: console.log });
 
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
@@ -225,9 +203,8 @@ const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
-if (items.length) fs.writeFileSync(F.head, `{"updated":"${stamp(new Date())}","src":${JSON.stringify([...new Set([...FEEDS.map(f => f[0]), '公開資訊觀測站'])])},"err":${JSON.stringify([...new Set(headErr)])},"items":[\n` + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+if (items.length) fs.writeFileSync(F.head, JSON.stringify(head).slice(0, -1) + ',"items":[\n' + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
 if (FULL) console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
-console.log(`新標題 ${nHead} 則，去重複後共 ${items.length} 組`, headErr.length ? '，沒連上：' + headErr.join('、') : '');
 if (FULL) for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
 if (!px.TAIEX) process.exit(1);

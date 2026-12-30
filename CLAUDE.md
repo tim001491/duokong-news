@@ -4,7 +4,7 @@
 
 ## 每次判讀的步驟
 
-1. `git pull` 之後執行 `node scripts/brief.mjs`。它會列出行情、「要重看」的消息、其他消息和上次判讀後的新標題。不要整份讀 `data/news.json`，太長。
+1. `git pull` 之後先看 `data/headlines.json` 和 `data/market.json` 開頭的 `updated`。GitHub 的定時常晚好幾個小時，太舊就先執行 `gh workflow run update.yml`，等它跑完再 `git pull`。接著執行 `node scripts/brief.mjs`。它會列出行情、「要重看」的消息、其他消息和上次判讀後的新標題。不要整份讀 `data/news.json`，太長。
 2. 先處理「要重看」的每一條，再看新標題有沒有讓舊消息變化，最後挑新消息。
 3. 拿不準的消息才查，用網路搜尋標題，整次最多 8 次。不要直接開 `headlines.json` 裡的連結，那會跳出來要使用者批准。
 4. 把變更寫成一個 JSON 檔（放在專案外面，例如 `/tmp/chg.json`），執行 `node scripts/apply.mjs /tmp/chg.json`。它會檢查格式，有錯就整份不寫；修正後重跑。
