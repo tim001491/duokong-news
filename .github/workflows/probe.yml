@@ -12,32 +12,17 @@ env:
 jobs:
   titles:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
       - run: node eval/titles.mjs
       - uses: actions/upload-artifact@v4
         with: { name: titles, path: titles.json, retention-days: 1 }
-  exam:
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { on: ubuntu-latest, m: 'qwen3.5:9b' }
-          - { on: ubuntu-24.04-arm, m: 'gemma4:12b' }
-    steps:
-      - uses: actions/checkout@v5
-        with: { persist-credentials: false }
-      - run: |
-          bash -c "$SETUP"; ollama pull ${{ matrix.m }} >/dev/null 2>&1; nproc; free -g | sed -n 2p; uname -m
-          python3 eval/label.py '${{ matrix.m }}' eval/test.json 0 1 1300
   label:
     needs: titles
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +34,7 @@ jobs:
         with: { name: titles }
       - run: |
           bash -c "$SETUP"; ollama pull 'qwen3.5:9b' >/dev/null 2>&1
-          python3 eval/label.py 'qwen3.5:9b' titles.json ${{ matrix.p }} 18 1440
+          python3 eval/label.py 'qwen3.5:9b' titles.json ${{ matrix.p }} 18 1560
       - uses: actions/upload-artifact@v4
         with: { name: 'out-${{ matrix.p }}', path: 'out-*.json', retention-days: 1 }
   merge:
