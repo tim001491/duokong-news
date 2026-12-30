@@ -1,5 +1,6 @@
 // 新聞來源、篩選、去重複、翻譯檢查（GitHub 定時更新和網頁即時抓都用這一支）
 // 只存標題、來源、時間和連結，不存內文
+import { scoreGroup } from './score.mjs';
 
 // [顯示名稱, 類別, 網址, 選項]　類別：tw 中文媒體、en 英文外媒、tr 川普貼文、of 官方公告
 // min：分數門檻，越高越嚴（一般新聞混雜的來源要嚴一點）；tz：來源沒寫時區時用的時區
@@ -167,7 +168,7 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
   const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), same = new Set(), err = new Set(), stat = {};
   const add = x => { const k = x.s + '|' + x.t; if (seen.has(x.u) || same.has(k)) return false; seen.set(x.u, x); same.add(k); return true; };
   names ||= prev.nm || []; tracked ||= prev.tk || [];
-  for (const { m = [], a0, at0, n, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
+  for (const { m = [], a0, at0, n, v, e, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
   const had = seen.size, NM = names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null, trk = new Set(tracked);
   for (const [src, kind, url, o = {}] of FEEDS) {
     const c = stat[src] ||= [0, 0]; let n = 0;
@@ -208,7 +209,7 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
       } catch (e) { log('翻譯失敗 ' + e.message); stop = true; }
     }
   }));
-  const items = group([...seen.values()], 0.26).slice(0, 320).map(x => x.m?.length > 40 ? { ...x, n: x.m.length, m: x.m.slice(0, 40) } : x);
+  const items = group([...seen.values()], 0.26).slice(0, 320).map(x => ({ ...x, ...(x.m?.length > 40 ? { n: x.m.length, m: x.m.slice(0, 40) } : {}), ...scoreGroup(x) }));
   log('新聞 ' + Object.entries(stat).map(([k, v]) => `${k}${v[1]}/${v[0]}`).join('、') + `｜譯文採用${ok}、不採用${bad}｜新標題${seen.size - had}則，去重複後共${items.length}組${err.size ? '，沒連上：' + [...err].join('、') : ''}`);
   return { updated: stamp(new Date()), src: SOURCES, err: [...err], nm: names, tk: [...tracked], items };
 }

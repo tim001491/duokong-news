@@ -1,0 +1,71 @@
+name: 用模型替新聞評分
+
+on:
+  workflow_run:                  # 每次新聞更新完就接著跑
+    workflows: [自動更新行情和新聞標題]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: score
+
+jobs:
+  ask:
+    # 模型是外部程式，所以這個工作只能讀，不能改 GitHub 上的檔案
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    outputs:
+      n: ${{ steps.list.outputs.n }}
+    env:
+      MODEL: qwen3.5:9b
+      OLLAMA_VERSION: 0.40.26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - id: list
+        name: 有幾則還沒評分
+        run: node scripts/ai-score.mjs list | tee -a "$GITHUB_OUTPUT"
+      - name: 下載模型、評分       # 不到 8 則就等下次，省得為幾則新聞下載一次模型
+        if: steps.list.outputs.n > 7
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh > /dev/null 2>&1
+          curl -s http://127.0.0.1:11434 > /dev/null || { nohup ollama serve > /tmp/ollama.log 2>&1 & sleep 5; }
+          ollama pull "$MODEL" > /dev/null 2>&1
+          node scripts/ai-score.mjs ask "$MODEL" scores.json
+      - if: steps.list.outputs.n > 7
+        uses: actions/upload-artifact@v4
+        with: { name: scores, path: scores.json, retention-days: 1 }
+
+  save:
+    needs: ask
+    if: needs.ask.outputs.n > 7
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        with: { name: scores, path: /tmp/scores }
+      - name: 寫進新聞檔，存回 GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do       # 存的時候剛好有新的更新，就拿最新的檔案重寫一次
+            git fetch -q origin main && git reset -q --hard origin/main
+            node scripts/ai-score.mjs save /tmp/scores/scores.json
+            git add data/headlines.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "新聞評分 $(TZ=Asia/Taipei date '+%F %H:%M') [skip netlify]"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

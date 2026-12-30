@@ -8,7 +8,7 @@ on:
   workflow_dispatch:             # 也可以在 GitHub 的 Actions 頁面手動按 Run workflow
   push:
     branches: [main]
-    paths: ['data/news.json', 'scripts/update.mjs', 'scripts/news.mjs', 'scripts/market.mjs', '.github/workflows/update.yml']
+    paths: ['data/news.json', 'scripts/update.mjs', 'scripts/news.mjs', 'scripts/market.mjs', 'scripts/score.mjs', 'scripts/weights.mjs', '.github/workflows/update.yml']
 
 permissions:
   contents: write
@@ -34,5 +34,6 @@ jobs:
           git add data/market.json data/headlines.json
           if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
           git commit -q -m "自動更新 $(TZ=Asia/Taipei date '+%F %H:%M') [skip netlify]"
-          git pull -q --rebase origin "$GITHUB_REF_NAME"
+          # 剛好撞到評分工作也在存檔時，用這次剛抓好的；少掉的評分下次會補
+          git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:$GITHUB_REF_NAME"
