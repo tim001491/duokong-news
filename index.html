@@ -35,8 +35,9 @@
 <style>.h{padding:11px 0;border-bottom:1px solid var(--line)}.h a{font-weight:500;text-decoration:none;line-height:1.45}.h>.mut,.h li>.mut{display:block}.h a:hover{text-decoration:underline}.h details{margin-top:2px}.h summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0;list-style-position:inside}.h li{padding:7px 0 7px 12px;border-left:3px solid var(--line);font-size:15px}
 .h .dd{white-space:pre-line;font-size:14px;line-height:1.6;border-left:3px solid var(--line);padding-left:12px;overflow-wrap:anywhere}.h .o{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:2px}.new{background:var(--flag);color:#151515;font-size:12px;font-weight:700;padding:0 6px;margin-right:6px}
 .cal li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.cal b{white-space:nowrap}
+#fr{position:fixed;z-index:5;bottom:18px;left:50%;translate:-50% 0;min-height:48px;padding:0 20px;border:2px solid var(--bg);background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;cursor:pointer}
 .nt{padding-block:20px 40px}.nt p{margin-bottom:8px}</style>
-<section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="nk" style="margin-top:10px"></div><div class="g"><input id="nq" type="search" placeholder="搜尋新聞，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="nh" aria-live="polite"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div></section>
+<section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="nk" style="margin-top:10px"></div><div class="g"><input id="nq" type="search" placeholder="搜尋新聞，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="lv" aria-live="polite"></p><p class="mut" id="nh"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div><button id="fr" hidden>有新的新聞，按這裡更新</button></section>
 <section id="v-dates" role="tabpanel" aria-labelledby="t-dates" hidden><div class="w"><p class="mut" style="padding-top:12px">日期過了，相關消息會自動標成「要重看」。時間都是台灣時間。</p><ul class="cal" id="cal"></ul></div></section>
 <div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力，由Claude判讀，不是自動算的。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、Yahoo Finance，以及各則附上的新聞連結。這不是投資建議。</p></div>
 <script src="calc.js"></script>
@@ -45,11 +46,22 @@ const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'
 const K={N:'還沒反映',O:'持續中',R:'已反映'};
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v),cm=n=>Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0});
 const today=new Date(Date.now()+288e5).toISOString().slice(0,10),link=u=>/^https?:\/\//.test(u||'')?E(u):'';
-const NS=['news','market','headlines'],load=(b,t)=>Promise.all(NS.map(n=>fetch(b+n+'.json',{cache:'no-cache',signal:AbortSignal.timeout(t)}).then(r=>r.ok?r.json():null).catch(()=>null)));
 let f={s:'',k:'N',c:'',q:''},lim=40,nf='',nq='',nl=40;try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}
-// 先用網站上的資料畫出來；GitHub 上如果有更新的，再換掉重畫
-const ver=x=>x?.judged||x?.updated||'',here=load('data/',15000),raw=load('https://raw.githubusercontent.com/tim001491/duokong-news/main/data/',12000);
-here.then(a=>{if(a[0])show(...a);raw.then(b=>{const c=a.map((x,i)=>ver(b[i])>ver(x)?b[i]:x);if(c.some((x,i)=>x!==a[i])&&c[0])show(...c);else if(!a[0])$('sub').textContent='資料讀不到，請重新整理。'})});
+// 資料有三個地方：網站上的、GitHub 上的（比較新）、當場抓的新聞。先到先畫，比較新的再換上去
+const grab=(u,t)=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout(t)}).then(r=>r.ok?r.json():null).catch(()=>null),load=(b,t)=>Promise.all(['news','market','headlines'].map(n=>grab(b+n+'.json',t)));
+let now=[null,null,null],hold=null,last=0,busy=0;
+const ver=x=>x?.judged||x?.updated||'',top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
+const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
+const put=c=>{now=c;hold=null;$('fr').hidden=true;show(...c)};
+const offer=b=>{const c=top3().map((x,i)=>ver(b[i])>ver(x)?b[i]:x);if(!c[0]||c.every((x,i)=>x===top3()[i]))return;if(now[0]&&reading()){hold=c;$('fr').hidden=false}else put(c)};
+$('fr').onclick=()=>{put(hold);document.querySelector('nav').scrollIntoView()};
+async function refresh(){if(busy)return;busy=1;last=Date.now();$('lv').textContent='正在抓最新的新聞…';
+const live=grab('/api/news',15000);offer(await load('https://raw.githubusercontent.com/tim001491/duokong-news/main/data/',12000));
+const L=await live,H=top3()[2],n=(H?.items||[]).length;
+if(L?.items?.length&&L.items.length>=n*.6){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
+else $('lv').textContent=H?`這次沒有當場抓到，下面是${md(H.updated)} ${H.updated.slice(11,16)}抓的。`:'';busy=0}
+const site=load('data/',15000).then(offer);Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)refresh()}); // 放著超過10分鐘再回來看，就重抓
 function show(N,M,H){
 const{items:D,px}=trackNews(N,M,today);
 const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.impact,0),num=(s,k)=>D.filter(x=>x.side==s&&x.status==k).length,fl=D.filter(x=>x.flag).length;

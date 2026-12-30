@@ -1,16 +1,10 @@
 name: 自動更新行情和新聞標題
 
 on:
-  schedule:                      # 時間是 UTC，台灣時間要加 8 小時；GitHub 常會晚幾分鐘到一小時
-    # 行情＋新聞（會重新部署網站）
-    - cron: '35 22 * * 0-5'      # 週一到週六 06:35　美股收盤、微台夜盤
-    - cron: '35 6 * * 1-5'       # 週一到週五 14:35　台股收盤
-    - cron: '35 7 * * 1-5'       # 週一到週五 15:35　三大法人、外資期貨
-    - cron: '35 13 * * 1-5'      # 週一到週五 21:35　融資
-    # 只抓新聞（不重新部署，網頁直接讀 GitHub 上的最新檔）
-    - cron: '25 0,2,4 * * 1-5'   # 週一到週五 08:25、10:25、12:25
-    - cron: '35 9,11,15 * * 1-5' # 週一到週五 17:35、19:35、23:35
-    - cron: '35 4,12 * * 0,6'    # 週六、週日 12:35、20:35
+  schedule:
+    # GitHub 的定時常常晚好幾個小時才執行，所以每 30 分鐘排一次，讓它一整天陸續有得跑
+    # 每次執行由程式自己判斷：新聞一定抓；行情只在該出來的還沒抓到時才抓
+    - cron: '0 0 1 1 *'
   workflow_dispatch:             # 也可以在 GitHub 的 Actions 頁面手動按 Run workflow
   push:
     branches: [auto-update-test]
@@ -26,22 +20,22 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      NEWS_ONLY: ${{ contains(fromJSON('["25 0,2,4 * * 1-5","35 9,11,15 * * 1-5","35 4,12 * * 0,6"]'), github.event.schedule) }}
     steps:
       - uses: actions/checkout@v5
       - name: 抓資料
+        env:
+          MODE: ${{ github.event_name == 'schedule' && 'auto' || 'full' }}
         run: |
-          if [ "$NEWS_ONLY" = "true" ]; then export MODE=news; fi
-          node scripts/update.mjs; echo "===== 只抓新聞"; MODE=news node scripts/update.mjs; git status --short; head -c 300 data/headlines.json
-      - name: 存回網站
+          echo "===== auto"; time MODE=auto node scripts/update.mjs
+          echo "===== 即時"; node scripts/try-live.mjs
+          echo "===== full"; time node scripts/update.mjs
+      - name: 存回 GitHub
+        # 提交訊息加 [skip netlify]：網頁會直接讀 GitHub 上的最新檔，不用重新部署，省 Netlify 額度
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market.json data/headlines.json
+          git add data
           if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
-          msg="自動更新 $(TZ=Asia/Taipei date '+%F %H:%M')"
-          if [ "$NEWS_ONLY" = "true" ]; then msg="$msg 新聞 [skip netlify]"; fi
-          git commit -q -m "$msg"
+          git commit -q -m "自動更新 $(TZ=Asia/Taipei date '+%F %H:%M') [skip netlify]"
           git pull -q --rebase origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:$GITHUB_REF_NAME"

@@ -1,0 +1,6 @@
+# 靜態網站，不用建置；即時抓新聞的程式在 netlify/functions
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
