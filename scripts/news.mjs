@@ -159,10 +159,11 @@ const NOTICES = [['https://openapi.twse.com.tw/v1/opendata/t187ap04_L', '公司�
 
 // get(url, {json, gap, ms})：由呼叫的一方提供，各自決定逾時和重試
 // old：上次的結果（可以是 promise）；names：股票簡稱，標題提到就加分；tracked：追蹤中的股票代號
-// batch：同時抓幾個來源；until：翻譯做到什麼時候為止；jobs：同時翻譯幾則
-export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45, maxChars = 4600, until = Infinity, jobs = 1, log = () => {} }) {
-  const todo = [...FEEDS.map(f => f[2]), ...NOTICES.map(n => n[0])], raw = {}, why = {};
-  await Promise.all(Array.from({ length: batch }, async () => { for (let u; (u = todo.shift());) try { raw[u] = await get(u, { json: NOTICES.some(n => n[0] === u) }); } catch (e) { why[u] = e.message; } }));
+// batch：同時抓幾個來源；until：翻譯做到什麼時候為止；jobs：同時翻譯幾則；fast：略過特別慢的
+export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45, maxChars = 4600, until = Infinity, jobs = 1, fast = false, log = () => {} }) {
+  const notices = fast ? NOTICES.slice(0, 1) : NOTICES; // 櫃買中心那份常要 9 秒，當場抓時略過，由 GitHub 定時補
+  const todo = [...FEEDS.map(f => f[2]), ...notices.map(n => n[0])], raw = {}, why = {};
+  await Promise.all(Array.from({ length: batch }, async () => { for (let u; (u = todo.shift());) try { raw[u] = await get(u, { json: notices.some(n => n[0] === u) }); } catch (e) { why[u] = e.message; } }));
   const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), same = new Set(), err = new Set(), stat = {};
   const add = x => { const k = x.s + '|' + x.t; if (seen.has(x.u) || same.has(k)) return false; seen.set(x.u, x); same.add(k); return true; };
   names ||= prev.nm || []; tracked ||= prev.tk || [];
@@ -184,7 +185,7 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
     if (!n) { err.add(src); log(`✗ 新聞 ${src} ${url.slice(0, 60)} ${why[url] || '沒有讀到新聞'}`); }
   }
   // 公司重大訊息：證交所、櫃買中心每天公布的前一日清單
-  for (const [url, c, n, d, t, j] of NOTICES) {
+  for (const [url, c, n, d, t, j] of notices) {
     if (!Array.isArray(raw[url])) { err.add(NOTICE); log(`✗ 重大訊息 ${why[url] || '格式不對'}`); continue; }
     for (const r of raw[url]) {
       const cjk = s => String(s ?? '').replace(/[ \t\r\n]+/g, ' ').replace(/([\u4e00-\u9fff，。、：；（）]) (?=[\u4e00-\u9fff，。、：；（）])/g, '$1').trim(), subj = cjk(r[j] ?? r['主旨'] ?? r['主旨 ']), m = String(r[d]).match(/^(\d{3})(\d\d)(\d\d)$/), h = String(r[t]).padStart(6, '0');

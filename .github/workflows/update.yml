@@ -8,7 +8,7 @@ on:
   workflow_dispatch:             # 也可以在 GitHub 的 Actions 頁面手動按 Run workflow
   push:
     branches: [main]
-    paths: ['data/news.json', 'scripts/update.mjs', 'scripts/news.mjs', '.github/workflows/update.yml']
+    paths: ['data/news.json', 'scripts/update.mjs', 'scripts/news.mjs', 'scripts/market.mjs', '.github/workflows/update.yml']
 
 permissions:
   contents: write
