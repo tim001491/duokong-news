@@ -1,6 +1,7 @@
 // 把判讀結果寫回 data/news.json，寫之前先檢查；有錯就全部不寫
 // 用法：node scripts/apply.mjs 變更.json（格式見 CLAUDE.md）
 import fs from 'node:fs';
+import { HEAVY_TOP, topics } from './news.mjs';
 const J = f => JSON.parse(fs.readFileSync(f, 'utf8')), N = J('data/news.json'), M = J('data/market.json'), H = J('data/headlines.json').items, C = J(process.argv[2]);
 const now = new Date(Date.now() + 8 * 3600e3).toISOString(), today = now.slice(0, 10), bad = [], log = [];
 const CAT = new Set(['籌碼', '技術', '台積電', '半導體', '記憶體', 'AI', '產業', '總經', '利率', '美中', '美股', '地緣', '能源']);
@@ -54,5 +55,10 @@ for (const r of C.cal || []) day.test(r[0]) && r[2] ? N.cal.push([r[0], r[1] || 
 N.cal = N.cal.filter(r => r[0] >= today).sort((a, b) => (a[0] + (a[1] || '99')).localeCompare(b[0] + (b[1] || '99')));
 if (bad.length) { console.error('沒有寫入，請先修正：\n' + bad.join('\n')); process.exit(1); }
 N.items.sort((a, b) => b.side.localeCompare(a.side) || a.id.localeCompare(b.id));
+// 主題：網頁用來篩選。使用者要求每次都要有這四類，不夠就在最後列出來，再補一次
+for (const x of N.items) x.p = topics({ t: `${x.title} ${x.note}`, s: x.src, k: 'tw' });
+const NEED = { M: ['國際和國內總經', 45], I: ['經濟指標', 20], W: ['國內權值股', 45], F: ['會影響台股的國外消息', 80] };
+const cover = Object.entries(NEED).map(([k, [n, min]]) => { const c = N.items.filter(x => x.p.includes(k)).length; return `${n} ${c} 條${c < min ? `（不夠，要 ${min} 條以上）` : ''}`; }).join('、');
+const none = HEAVY_TOP.filter(n => !N.items.some(x => (x.title + x.note).includes(n)));
 fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
-console.log(log.join('\n') || '沒有狀態變動', `\n已寫入：利多 ${N.items.filter(x => x.side === 'u').length} 條、利空 ${N.items.filter(x => x.side === 'd').length} 條`);
+console.log(log.join('\n') || '沒有狀態變動', `\n已寫入：利多 ${N.items.filter(x => x.side === 'u').length} 條、利空 ${N.items.filter(x => x.side === 'd').length} 條\n涵蓋：${cover}${none.length ? `\n還沒有消息的大型權值股：${none.join('、')}（有新聞就補，沒有不用硬找）` : ''}`);

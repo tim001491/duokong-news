@@ -1,12 +1,13 @@
-// 自動抓行情和新聞標題，存成 data/market.json、data/headlines.json
+// 自動抓行情、新聞標題和經濟指標，存成 data/market.json、data/headlines.json、data/macro.json
 // 由 GitHub Actions 定時執行（.github/workflows/update.yml），不需要密碼或金鑰
 // MODE=full 全部抓；MODE=news 只抓新聞；MODE=auto 該出來的行情還沒抓到才抓行情（定時執行用這個）
 // 判讀結果在 data/news.json，這支程式只讀不改
 import fs from 'node:fs';
 import { collect, stamp } from './news.mjs';
 import { LABEL, READ, SRC, addDay, isTW } from './market.mjs';
+import { macro } from './macro.mjs';
 
-const F = { market: 'data/market.json', head: 'data/headlines.json', news: 'data/news.json' };
+const F = { market: 'data/market.json', head: 'data/headlines.json', news: 'data/news.json', macro: 'data/macro.json' };
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -14,13 +15,13 @@ const twNow = () => new Date(Date.now() + 8 * 3600e3);
 const today = twNow().toISOString().slice(0, 10);
 const err = [];
 
-async function get(url, { body, big5, json, gap = 0 } = {}) { // 失敗會再試兩次
+async function get(url, { body, big5, json, us, gap = 0 } = {}) { // 失敗會再試兩次
   let last = '';
   for (let t = 0; t < 3; t++) {
     try {
       const r = await fetch(url, {
-        method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout(30000),
-        headers: { 'User-Agent': UA, Accept: '*/*', 'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8', ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) }
+        method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout(us ? 8000 : 30000),
+        headers: { 'User-Agent': UA, Accept: '*/*', 'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8', ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(us ? { Origin: 'https://www.nasdaq.com', Referer: 'https://www.nasdaq.com/' } : {}) }
       });
       if (r.ok) {
         const b = await r.arrayBuffer(), s = new TextDecoder(big5 ? 'big5' : 'utf-8').decode(b);
@@ -133,6 +134,9 @@ names.TAIEX = '大盤'; names.TPEX = '櫃買';
 const nm = [...new Set([...stocks.map(s => (names[s] || '').replace(/-.*$/, '')), '台達電', '緯創', '日月光', '奇鋐', '世芯', '技嘉', '智邦', '群創', '友達'])].filter(n => n.length > 1 && n !== '美時');
 const { items, ...head } = await collect({ get, old: read(F.head, {}), names: nm, tracked: stocks, log: console.log });
 
+// ---------- 經濟指標 ----------
+let eco = null; try { eco = await macro({ get, old: read(F.macro, {}), log: console.log }); } catch (e) { console.log('✗ 經濟指標', e.message); }
+
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
@@ -141,6 +145,7 @@ const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
 if (items.length) fs.writeFileSync(F.head, JSON.stringify(head).slice(0, -1) + ',"items":[\n' + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+if (eco?.now.length) { const { now, next, ...h } = eco, L = a => a.map(x => JSON.stringify(x)).join(',\n'); fs.writeFileSync(F.macro, JSON.stringify(h).slice(0, -1) + `,"now":[\n${L(now)}\n],"next":[\n${L(next)}\n]}\n`); }
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
 if (FULL) console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
 if (FULL) for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
