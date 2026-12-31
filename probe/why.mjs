@@ -1,0 +1,6 @@
+// 日曆為什麼有些天沒抓到
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
+const H = { 'User-Agent': UA, Accept: '*/*', 'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8', Origin: 'https://www.nasdaq.com', Referer: 'https://www.nasdaq.com/' };
+const one = async d => { const t = Date.now(); try { const r = await fetch(`https://api.nasdaq.com/api/calendar/economicevents?date=${d}`, { headers: H, signal: AbortSignal.timeout(12000) }), b = await r.text(); let j = null; try { j = JSON.parse(b); } catch {} return [r.status, Date.now() - t, j ? (j.data === null ? 'null ' + JSON.stringify(j.status).slice(0, 200) : (j.data.rows || []).length + '列') : b.slice(0, 160)]; } catch (e) { return ['✗', Date.now() - t, e.message]; } };
+const days = []; for (let i = -100; i <= 22; i++) days.push(new Date(Date.parse('2026-12-31') + i * 864e5).toISOString().slice(0, 10));
+for (const n of [5, 3]) { const todo = [...days], bad = []; const t = Date.now(); await Promise.all(Array.from({ length: n }, async () => { for (let d; (d = todo.shift());) { const r = await one(d); if (r[0] !== 200 || /^null|^</.test(r[2]) || r[1] > 5000) bad.push([d, new Date(d).getUTCDay(), ...r]); } })); console.log(`Y 同時${n}個 共${Date.now() - t}ms，有問題${bad.length}天`); for (const b of bad.sort()) console.log('Y', b.join(' | ')); }
