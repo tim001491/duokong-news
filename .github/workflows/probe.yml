@@ -12,4 +12,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - run: node probe/why2.mjs
+      - run: node probe/more.mjs
