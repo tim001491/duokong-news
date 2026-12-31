@@ -15,7 +15,7 @@
 | 美股、費半、美債、原油 | Yahoo Finance 收盤 | 同上 |
 | 融資 | 證交所盤後資料 | GitHub 定時（網頁上沒有顯示，判讀時才用） |
 | 每條消息「消息後漲跌」和「要重看」 | 網頁用上面的價格自己算 | 價格一更新就變 |
-| 狀態、影響力、新增或汰換消息 | 要判讀，程式不會自己改 | 請 Claude 更新，規則在 `CLAUDE.md` |
+| 狀態、影響力、新增或汰換消息 | Claude 判讀，規則在 `CLAUDE.md` | 每個交易日大約 16:40（定時工作），也可以隨時請 Claude 重看 |
 
 放著超過 10 分鐘再回來看，網頁會自己重抓。都是收盤後公布的資料，不是盤中即時報價。
 
@@ -69,6 +69,10 @@ GitHub 的定時很晚才跑時，剛出來的新聞會一直掛著「估」。�
 
 重新訓練的方法和材料在 `auto-update-test` 分支的 `train/`。
 
+## 追蹤表怎麼判讀
+
+Claude 的定時工作（週一到週五 16:37，在使用者的 Claude 帳號裡，用的是方案的用量）執行 `scripts/judge.mjs`：先請 GitHub 抓最新資料，沒開盤的日子就結束；有開盤就列出行情、指標、200 條消息和新標題，照 `CLAUDE.md` 重看一遍，檢查過格式再存回 GitHub。排在這個時間，是因為外資期貨、三大法人和台灣的官方指標都已經公布。
+
 ## 網頁讀資料的順序
 
 1. 網站上的 `data/`，最快出現
@@ -89,7 +93,7 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 - `scripts/market.mjs`：行情的網址、讀法、缺什麼補什麼
 - `netlify/functions/`：打開網頁時當場抓新聞、行情；`netlify.toml`：Netlify 設定和安全設定
 - `scripts/update.mjs`：抓行情、新聞和經濟指標（`MODE=auto` 自己判斷要不要抓行情）；`.github/workflows/update.yml`：定時執行
-- `scripts/brief.mjs`、`scripts/apply.mjs`：判讀時用的整理和寫回工具
+- `scripts/judge.mjs`：判讀追蹤表用的，抓最新資料、列清單、存回 GitHub；裡面會用到 `scripts/brief.mjs`（整理清單）和 `scripts/apply.mjs`（檢查格式、寫入）
 
 網頁設了 `noindex`，不會出現在 Google 搜尋，但知道網址的人都看得到。內容不是投資建議。
 

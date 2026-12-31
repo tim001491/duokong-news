@@ -46,17 +46,20 @@ for (const a of C.add || []) {
   x.id = x.side + String(++top[x.side]).padStart(3, '0'); check(x, `新增「${a.title}」`); N.items.push(x); log.push(`新增 ${x.id} ${x.title}`);
 }
 for (const id of C.drop || []) { const i = N.items.findIndex(x => x.id === id); i < 0 ? bad.push('找不到 ' + id) : log.push('移除 ' + id + ' ' + N.items.splice(i, 1)[0].title); }
-for (const s of ['u', 'd']) for (;;) { // 每邊固定 100 條：超過就汰換已反映、影響最小、最舊的
+for (const x of N.items) x.p = topics({ t: `${x.title} ${x.note}`, s: x.src, k: 'tw' }); // 主題：網頁用來篩選
+// 每邊固定 100 條：超過就汰換已反映、影響最小、最舊的。總經、指標、權值股多留一點，超過 20 天的優先換掉
+const old20 = new Date(Date.parse(today) - 20 * 864e5).toISOString().slice(0, 10), keep = x => x.impact + (/[MIW]/.test(x.p) ? 1 : 0) - (x.date < old20 ? 1 : 0);
+for (const s of ['u', 'd']) for (;;) {
   const a = N.items.filter(x => x.side === s); if (a.length <= 100) { if (a.length < 100) bad.push(`${s === 'u' ? '利多' : '利空'}只剩 ${a.length} 條，要補到 100 條`); break; }
-  const o = a.filter(x => x.status === 'R' && x.hist[0][0] !== today || x.status === 'R').sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0] || a.sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0];
+  const o = a.filter(x => x.status === 'R').sort((x, y) => (x.hist[0][0] === today) - (y.hist[0][0] === today) || keep(x) - keep(y) || x.date.localeCompare(y.date))[0] || a.sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0];
   N.items.splice(N.items.indexOf(o), 1); log.push(`汰換 ${o.id} ${o.title}`);
 }
-for (const r of C.cal || []) day.test(r[0]) && r[2] ? N.cal.push([r[0], r[1] || '', r[2]]) : bad.push('重要日期格式錯：' + JSON.stringify(r));
+for (const t of C.calDrop || []) { const i = N.cal.findIndex(r => `${r[0]} ${r[2]}` === t); i < 0 ? bad.push('找不到重要日期：' + t) : N.cal.splice(i, 1); }
+for (const r of C.cal || []) if (!day.test(r[0]) || !r[2] || (r[1] && !/^\d\d:\d\d$/.test(r[1]))) bad.push('重要日期格式錯：' + JSON.stringify(r)); else if (!N.cal.some(x => x[0] === r[0] && x[2] === r[2])) N.cal.push([r[0], r[1] || '', r[2]]);
 N.cal = N.cal.filter(r => r[0] >= today).sort((a, b) => (a[0] + (a[1] || '99')).localeCompare(b[0] + (b[1] || '99')));
 if (bad.length) { console.error('沒有寫入，請先修正：\n' + bad.join('\n')); process.exit(1); }
 N.items.sort((a, b) => b.side.localeCompare(a.side) || a.id.localeCompare(b.id));
-// 主題：網頁用來篩選。使用者要求每次都要有這四類，不夠就在最後列出來，再補一次
-for (const x of N.items) x.p = topics({ t: `${x.title} ${x.note}`, s: x.src, k: 'tw' });
+// 使用者要求每次都要有這四類，不夠就在最後列出來，再補一次
 const NEED = { M: ['國際和國內總經', 45], I: ['經濟指標', 20], W: ['國內權值股', 45], F: ['會影響台股的國外消息', 80] };
 const cover = Object.entries(NEED).map(([k, [n, min]]) => { const c = N.items.filter(x => x.p.includes(k)).length; return `${n} ${c} 條${c < min ? `（不夠，要 ${min} 條以上）` : ''}`; }).join('、');
 const none = HEAVY_TOP.filter(n => !N.items.some(x => (x.title + x.note).includes(n)));

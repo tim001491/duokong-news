@@ -29,10 +29,15 @@ for (const x of F) p(`${row(x)}｜${x.flag}｜現在寫：${x.note}｜接著看�
 for (const [k, n] of [['N', '還沒反映'], ['O', '持續中']]) { p(`\n# ${n}（編號|影響|狀態|日期|標題|消息後漲跌|接著看）`); for (const x of items.filter(x => x.status === k && !x.flag)) p(row(x) + '|' + x.next); }
 p('\n# 已反映（新增消息時，會從這裡最舊、影響最小的開始汰換）');
 p(items.filter(x => x.status === 'R').map(x => `${x.id}|${x.impact}|${md(x.date)}|${x.title}`).join('\n'));
-// 新標題：同一件事只列一則。多家報導的先列，再列其他，最多 90 則
-const outs = x => new Set([x.s, ...(x.m || []).map(y => y.s)]).size, fresh = H.items.map((x, i) => [i, x]).filter(([, x]) => (x.a0 || x.at) > N.judged);
-const pick = [...fresh].sort(([, a], [, b]) => (b.k === 'of' || b.k === 'tr') - (a.k === 'of' || a.k === 'tr') || (outs(b) > 1) - (outs(a) > 1) || outs(b) - outs(a) || b.at.localeCompare(a.at)).slice(0, 90);
-p(`\n# 上次判讀後的新標題（共${fresh.length}件事，列出${pick.length}件；新增消息時用 "h": 編號 帶入來源和連結；英文是機器翻譯，會錯，拿不準要查；最後的正負數字是自動評的分數，只當線索；方括號是主題：M總經 I指標 W權值股 F國外）`);
-for (const [i, x] of pick) p(`${i}|${(x.a0 || x.at).slice(5, 16).replace('T', ' ')}|${x.s}${outs(x) > 1 ? `等${outs(x)}家` : ''}|${x.z ? `${x.z}（${x.t.slice(0, 90)}）` : x.t}${x.p ? `[${x.p}]` : ''}${x.v ? '|' + sg(x.v) : ''}`);
+// 新標題：同一件事只列一則，分成使用者要的四類，每類先列重要的（分數大、多家報導、官方和川普）
+const outs = x => new Set([x.s, ...(x.m || []).map(y => y.s)]).size, fresh = H.items.map((x, i) => [i, x]).filter(([, x]) => (x.a0 || x.at) > N.judged), used = new Set();
+const key = x => 3 * Math.abs(x.v || 0) + 2 * Math.min(outs(x), 5) + (x.k === 'tr' || x.s === '聯準會' ? 5 : 0);
+p(`\n# 上次判讀後的新標題（共${fresh.length}件事，挑重要的列；新增消息時用 "h": 編號 帶入來源和連結；英文是機器翻譯，會錯，拿不準要查；最後的正負數字是自動評的分數，只當線索）`);
+for (const [k, n, max] of [['I', '經濟指標', 20], ['M', '國際和國內總經', 20], ['W', '國內權值股', 35], ['F', '國外消息', 30], ['', '其他', 15]]) {
+  const L = fresh.filter(([i, x]) => !used.has(i) && (!k || (x.p || '').includes(k))).sort(([, a], [, b]) => key(b) - key(a) || b.at.localeCompare(a.at)).slice(0, max);
+  if (L.length) p(`## ${n}`);
+  for (const [i, x] of L) { used.add(i); p(`${i}|${(x.a0 || x.at).slice(5, 16).replace('T', ' ')}|${x.s}${outs(x) > 1 ? `等${outs(x)}家` : ''}|${x.z ? `${x.z}（${x.t.slice(0, 90)}）` : x.t}${x.v ? '|' + sg(x.v) : ''}`); }
+}
 const T = (s, k) => items.filter(x => x.side === s && (!k || x.status === k)).reduce((a, x) => a + x.impact, 0);
-p(`\n# 目前分數 利多${T('u')} 利空${T('d')} 相減${T('u') - T('d')}｜還沒反映 ${T('u', 'N')} 比 ${T('d', 'N')}｜重要日期 ${N.cal.filter(r => r[0] >= today).slice(0, 6).map(r => md(r[0]) + r[2]).join('、')}`);
+p(`\n# 目前分數 利多${T('u')} 利空${T('d')} 相減${T('u') - T('d')}｜還沒反映 ${T('u', 'N')} 比 ${T('d', 'N')}`);
+p('# 重要日期（已經寫的，指標日期會自動帶入）\n' + N.cal.filter(r => r[0] >= today).map(r => `${r[0]} ${r[1] ? r[1] + ' ' : ''}${r[2]}`).join('、'));
