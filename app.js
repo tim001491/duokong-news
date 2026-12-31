@@ -1,13 +1,20 @@
 // 網頁的程式（資料怎麼載入、怎麼畫）。要放在獨立檔案，因為 netlify.toml 設定了不執行寫在網頁裡的程式碼
 {
-const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const $=i=>document.getElementById(i),tm=s=>md(s)+' '+s.slice(11,16),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const K={N:'還沒反映',O:'持續中',R:'已反映'};
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v),cm=n=>Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0});
 const today=new Date(Date.now()+288e5).toISOString().slice(0,10),link=u=>/^https?:\/\//.test(u||'')?E(u):'';
 let f={s:'',k:'N',c:'',q:''},lim=40,nf='',nv='',nq='',nl=40;try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}
 // 資料有三個地方：網站上的、GitHub 上的（比較新）、當場抓的新聞。先到先畫，比較新的再換上去
 const grab=(u,t)=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout(t)}).then(r=>r.ok?r.json():null).catch(()=>null),load=(b,t)=>Promise.all(['news','market','headlines'].map(n=>grab(b+n+'.json',t)));
-let now=[null,null,null],hold=null,last=0,busy=0;
+let now=[null,null,null],hold=null,last=0,busy=0,miss=0;
+// 最上面那條：這個網頁更新到幾點。先寫存著的時間，當場抓完就換成新的；超過1小時沒有更新，用黃底提醒
+const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort().at(-1);if(!t)return;
+const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
+$('tb').textContent=`更新到 ${md(t)}（${'日一二三四五六'[new Date(t.slice(0,10)+'T00:00:00Z').getUTCDay()]}）${t.slice(11,16)}`;
+$('ts').textContent=busy?'正在抓最新的…':miss?ago+'，沒抓到新的':ago;$('ts').className=!busy&&m>59?'late':'';
+$('td').innerHTML=[H&&'新聞 '+tm(H.updated),M&&'行情 '+tm(M.updated),H?.cAt&&'Claude評分 '+tm(H.cAt),N&&'追蹤表判讀 '+tm(N.judged)].filter(Boolean).map(s=>`<i>${E(s)}</i>`).join('　')};
+setInterval(clock,3e4);
 const ver=x=>x?.judged||x?.updated||'',top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
 const put=c=>{const n=c[0]!==now[0]||c[2]!==now[2];now=c;hold=null;$('fr').hidden=true;show(...c,n)}; // n：新聞清單有沒有變，沒變就不重畫
@@ -16,17 +23,18 @@ if(!now[0]||!reading()||(c[0]===now[0]&&c[2]===now[2]))return put(c);
 hold=c;$('fr').hidden=false;if(c[1]!==now[1]){now[1]=c[1];show(...now,false)}}; // 正在看新聞：行情先換，新聞等他按
 $('fr').onclick=()=>{put(hold);document.querySelector('nav').scrollIntoView()};
 const site=load('data/',15000).then(offer);
-async function refresh(){if(busy)return;busy=1;last=Date.now();$('lv').textContent='正在抓最新的新聞…';
+async function refresh(){if(busy)return;busy=1;last=Date.now();clock();$('lv').textContent='正在抓最新的新聞…';
 const live=grab('/api/news',15000);grab('/api/market',15000).then(async m=>{await site;if(m?.px)offer([null,m,null])});offer(await load('https://raw.githubusercontent.com/tim001491/duokong-news/main/data/',12000));
 const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
-if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
-else $('lv').textContent=H?`這次沒有當場抓到，下面是${md(H.updated)} ${H.updated.slice(11,16)}抓的。`:'';busy=0}
+if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);miss=0;$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
+else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
 Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
 // 回最上面：往下滑超過一個螢幕才出現。有還沒換上的新新聞，就順便換上
 const upShow=()=>{$('up').hidden=scrollY<innerHeight};addEventListener('scroll',upShow,{passive:true});upShow();
 $('up').onclick=()=>{if(hold)put(hold);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)refresh()}); // 放著超過10分鐘再回來看，就重抓
 function show(N,M,H,news){
+clock();
 const{items:D,px}=trackNews(N,M,today);
 const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.impact,0),num=(s,k)=>D.filter(x=>x.side==s&&x.status==k).length,fl=D.filter(x=>x.flag).length;
 const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
@@ -46,8 +54,8 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   let z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
   z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
 $('mk').innerHTML=T.join('');$('mk').hidden=!T.length;
-const tm=s=>md(s)+' '+s.slice(11,16),old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
-$('upd').innerHTML=`${M?`行情更新 ${tm(M.updated)}・`:''}${H?`新聞更新 ${tm(H.updated)}・`:''}狀態判讀 ${tm(N.judged)}${old?'<br><b class="u">行情超過4天沒有更新，自動抓資料可能停了。</b>':''}${M?.err?.length?`<br>這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;
+const old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
+$('upd').innerHTML=`${old?'<b class="u">行情超過4天沒有更新，自動抓資料可能停了。</b> ':''}${M?.err?.length?`這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;$('upd').hidden=!$('upd').innerHTML;
 // 分頁
 const go=v=>{for(const k of['list','news','dates']){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>['news','dates'].includes(location.hash.slice(1))?location.hash.slice(1):'list';
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;history.replaceState(null,'','#'+v);go(v)};onhashchange=()=>go(cur());go(cur());
