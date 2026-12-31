@@ -1,5 +1,6 @@
 // 最新新聞自動評分：-5 到 5，正的利多、負的利空、0 是中性或看不出來。站在台股大盤和台指期的角度看
-// 分兩層：
+// 有三種分數，前面的優先：
+//   0. Claude 評分：定時請 Claude 逐則判讀（scripts/claude-score.mjs），存在 c 欄位，直接採用
 //   1. 模型評分：GitHub 更新新聞後，用開源語言模型看標題打分數（scripts/ai-score.py），存在每則新聞的 a 欄位，比較準
 //   2. 當場估：剛出來、還沒輪到模型看的，用下面這個小程式先估。它把標題拆成用字和「主題＋方向」，每個都有一個權重，加起來就是分數
 // 權重在 weights.mjs，是用一萬多則舊標題訓練出來的，不要手改。訓練的材料在 auto-update-test 分支的 train 資料夾
@@ -56,8 +57,11 @@ const SELF = /^(快訊[／/]|〈台股.{1,3}〉|《台股》)?(台股|台指期?
 // 小數分數 → -5 到 5。切點是照 Claude 逐則判過的標題定的，讓各級的比例跟人判的差不多
 const CUT = { ai: [[.68, 1.15, 1.58, 1.92, 2.3], [.79, 1.51, 1.92, 2.23, 2.65]], est: [[.5, 1.05, 1.5], [.5, 1.1, 1.6]] }; // 粗估沒那麼準，最多給到 3 分
 const level = (s, [up, down]) => s > 0 ? up.filter(c => s >= c).length : -down.filter(c => -s >= c).length || 0;
-// 一組新聞（同一件事）的分數：代表那則算兩份，加上其他幾則一起平均。e：1 表示還沒有模型評分，是當場估的
+// 一組新聞（同一件事）的分數。Claude 評過就直接用（j：1）；沒有的話，代表那則算兩份，加上其他幾則一起平均
+// e：1 表示 Claude 和模型都還沒評，是當場估的
 export function scoreGroup(x) {
+  const mine = [x, ...(x.m || [])].find(y => y.c != null);
+  if (mine) return { v: mine.c, j: 1 };
   const all = [x, ...(x.m || []).slice(0, 8)].map((y, i) => [y, i ? 1 : 2]), ai = all.filter(([y]) => y.a != null);
   const use = (ai.length ? ai : all).map(([y, k]) => [y.a ?? estimate(y.z || y.t), k]);
   const s = use.reduce((p, [a, k]) => p + a * k, 0) / use.reduce((p, [, k]) => p + k, 0), v = SELF.test(norm(x.z || x.t)) ? 0 : level(s, CUT[ai.length ? 'ai' : 'est']);

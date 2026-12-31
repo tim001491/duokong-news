@@ -4,65 +4,99 @@ import { scoreGroup } from './score.mjs';
 
 // [顯示名稱, 類別, 網址, 選項]　類別：tw 中文媒體、en 英文外媒、tr 川普貼文、of 官方公告
 // min：分數門檻，越高越嚴（一般新聞混雜的來源要嚴一點）；tz：來源沒寫時區時用的時區
+const GN = q => `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
 export const FEEDS = [
   ['中央社', 'tw', 'https://feeds.feedburner.com/rsscna/finance'],
   ['中央社', 'tw', 'https://feeds.feedburner.com/rsscna/intworld', { min: 4 }],
   ['中央社', 'tw', 'https://feeds.feedburner.com/rsscna/mainland', { min: 4 }],
+  ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/10846?ch=money', { min: 3 }], // 要聞，國內外總經多
+  ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/12017?ch=money', { min: 4 }], // 金融
   ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/5590?ch=money'],
   ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/5588?ch=money'],
   ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/5591?ch=money'],
   ['經濟日報', 'tw', 'https://money.udn.com/rssfeed/news/1001/5589?ch=money', { min: 4 }],
   ['鉅亨網', 'tw', 'https://news.cnyes.com/rss/v1/news/category/tw_stock'],
   ['鉅亨網', 'tw', 'https://news.cnyes.com/rss/v1/news/category/wd_stock', { min: 3 }],
+  ['鉅亨網', 'tw', 'https://news.cnyes.com/rss/v1/news/category/headline', { min: 4 }],
+  ['鉅亨網', 'tw', 'https://news.cnyes.com/rss/v1/news/category/future', { min: 3 }],
   ['工商時報', 'tw', 'https://www.ctee.com.tw/rss_web/livenews/ctee', { min: 3, tz: '+08:00' }],
+  ['工商時報', 'tw', 'https://www.ctee.com.tw/rss_web/livenews/policy', { min: 3, tz: '+08:00' }], // 政策、國內總經
+  ['工商時報', 'tw', 'https://www.ctee.com.tw/rss_web/livenews/industry', { min: 3, tz: '+08:00' }],
+  ['工商時報', 'tw', 'https://www.ctee.com.tw/rss_web/livenews/finance', { min: 4, tz: '+08:00' }],
   ['工商時報', 'tw', 'https://www.ctee.com.tw/rss_web/livenews/stock', { tz: '+08:00' }],
   ['自由財經', 'tw', 'https://news.ltn.com.tw/rss/business.xml'],
   ['MoneyDJ', 'tw', 'https://www.moneydj.com/KMDJ/RssCenter.aspx?svc=NR&fno=1&arg=MB010000'],
+  ['MoneyDJ', 'tw', 'https://www.moneydj.com/KMDJ/RssCenter.aspx?svc=NR&fno=1&arg=MB020000', { min: 3 }], // 國際股市、美債
+  ['MoneyDJ', 'tw', 'https://www.moneydj.com/KMDJ/RssCenter.aspx?svc=NR&fno=1&arg=MB080000'], // 油價
   ['科技新報', 'tw', 'https://technews.tw/feed/', { min: 3 }],
   ['科技新報', 'tw', 'https://finance.technews.tw/feed/', { min: 3 }],
   ['DIGITIMES', 'tw', 'https://www.digitimes.com.tw/tech/rss/xml/xmlrss_10_0.xml', { min: 3 }],
   ['ETtoday', 'tw', 'https://feeds.feedburner.com/ettoday/finance', { min: 3 }],
   ['英為財情', 'tw', 'https://hk.investing.com/rss/news_25.rss', { min: 3, tz: 'Z' }],
   ['英為財情', 'tw', 'https://hk.investing.com/rss/news_14.rss', { tz: 'Z' }],
+  ['英為財情', 'tw', 'https://hk.investing.com/rss/news_95.rss', { tz: 'Z' }], // 經濟指標
   ['紐時中文網', 'tw', 'https://cn.nytimes.com/rss/zh-hant/', { min: 3 }],
   ['Yahoo股市', 'tw', 'https://tw.stock.yahoo.com/rss?category=tw-market'],
   ['Yahoo股市', 'tw', 'https://tw.stock.yahoo.com/rss?category=intl-markets'],
   ['CNBC', 'en', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114'],
   ['CNBC', 'en', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910'],
+  ['CNBC', 'en', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258'], // 經濟
   ['彭博', 'en', 'https://feeds.bloomberg.com/markets/news.rss'],
+  ['彭博', 'en', 'https://feeds.bloomberg.com/economics/news.rss'],
   ['彭博', 'en', 'https://feeds.bloomberg.com/technology/news.rss'],
   ['華爾街日報', 'en', 'https://feeds.content.dowjones.io/public/rss/RSSMarketsMain'],
+  ['華爾街日報', 'en', 'https://feeds.content.dowjones.io/public/rss/socialeconomyfeed'],
   ['半島電視台', 'en', 'https://www.aljazeera.com/xml/rss/all.xml', { min: 5 }],
   ['StockTitan', 'en', 'https://www.stocktitan.net/rss', { ticker: 1 }],
   ['聯準會', 'of', 'https://www.federalreserve.gov/feeds/press_monetary.xml', { min: 0 }],
   ['川普貼文', 'tr', 'https://www.trumpstruth.org/feed'],
+  // 用關鍵字搜尋補足總經、指標和權值股，只收 PUB 裡的媒體
+  ['Google新聞', 'tw', GN('(CPI OR PCE OR PPI OR 非農 OR 初領失業金 OR ISM OR PMI OR 零售銷售 OR GDP) when:1d'), { gn: 1, min: 3 }],
+  ['Google新聞', 'tw', GN('(主計總處 OR 國發會 OR 景氣燈號 OR 外銷訂單 OR 海關出口 OR 中經院 OR 台灣央行) when:2d'), { gn: 1, min: 2 }],
+  ['Google新聞', 'tw', GN('(聯發科 OR 鴻海 OR 台達電 OR 廣達 OR 日月光投控 OR 聯電 OR 緯穎 OR 智邦) when:1d'), { gn: 1, min: 2 }],
+  ['Google新聞', 'tw', GN('(富邦金 OR 國泰金 OR 中信金 OR 兆豐金 OR 玉山金 OR 中華電 OR 台塑化 OR 長榮 OR 中鋼 OR 統一) when:1d'), { gn: 1, min: 2 }],
 ];
+const PUB = /^(中央社|經濟日報|聯合新聞網|UDN|udn|工商時報|鉅亨網|Anue|MoneyDJ|自由財經|自由時報|中時新聞網|旺得富|Yahoo|奇摩|ETtoday|科技新報|財經新報|DIGITIMES|非凡|風傳媒|今周刊|商業周刊|天下|財訊|TVBS|三立|東森|民視|公視|中央廣播|路透|Reuters|彭博|台視|中廣|NOWnews|鏡週刊|理財周刊|華爾街日報|紐約時報|BBC|德國之聲)/;
 
 // ---------- 篩選：每個關鍵字加分，分數夠才留 ----------
 const ZH = [
   [3, /川普.{0,14}(台灣|中國|習近平|晶片|關稅|聯準會|Fed|升息|降息|利率|輝達|股市|貿易|反制)/],
   [4, /台股|台指期?|加權指數|櫃買|費半|費城半導體|國安基金|國家隊|三大法人|外資.{0,8}(買|賣|空單|期貨|目標價|回補|提款)|台積|晶片(法案|管制|出口|禁令)|出口管制|稀土|荷莫茲|荷姆茲|霍爾木茲|死亡交叉/],
   [3, /美股|那斯達克|那指|道瓊|標普|S&P ?500|輝達|NVIDIA|Nvidia|黃仁勳|美光|長鑫|海力士|聯發科|鴻海|聯準會|FOMC|\bFed\b|升息|降息|殖利率|美債|記憶體|DRAM|NAND|HBM|CoWoS|先進封裝|先進製程|半導體|晶圓|矽光子|CPO|載板|投信|作帳|封關|盤前|盤後|台海|中國商務部|反制/i],
+  [3, /CPI|PPI|PCE|PMI|\bISM\b|GDP|JOLTS|非農|失業(率|金|救濟)|初領|零售銷售|消費者(信心|物價)|外銷訂單|景氣(燈號|對策|領先)|領先指標|經濟成長率|主計|國發會|中經院|(歐洲|日本|英國|台灣)央行|日銀|人行|衰退|會議(紀錄|紀要)|權值股/],
   [2, /晶片|伺服器|OpenAI|Anthropic|甲骨文|博通|超微|英特爾|三星|艾司摩爾|資料中心|數據中心|TPU|GPU|ASIC|廣達|緯創|緯穎|台達電|日月光|聯電|散熱|PCB|被動元件|光通訊|光模組|重電|關稅|通膨|貿易(逆|順)差|CPI|PPI|PCE|非農|就業報告|油價|原油|黃金|金價|新台幣|台幣|日圓|央行|外銷|出口|景氣|財報|財測|法說|漲停|跌停|公債|期貨|比特幣|知情人士/i],
   [1, /AI|人工智慧|Google|Alphabet|谷歌|微軟|Meta|亞馬遜|蘋果|特斯拉|馬斯克|SpaceX|中國|美中|日股|韓股|港股|陸股|歐股|ETF|制裁|管制|華為|走私|起訴|太陽能|營收|EPS|獲利|川普|古巴|伊朗|投資|股市|股價/i],
+  [-4, /^(俄羅斯|西班牙|葡萄牙|巴西|阿根廷|智利|秘魯|哥倫比亞|奈及利亞|尼日利亞|土耳其|南非|埃及|肯亞|波蘭|捷克|匈牙利|羅馬尼亞|瑞典|挪威|丹麥|芬蘭|以色列|沙烏地|巴基斯坦|孟加拉|斯里蘭卡|哈薩克|烏克蘭|紐西蘭|新西蘭)/], // 跟台股關係小的國家
   [-9, /鉅亨速報|盤中速報|Factset|特報》|抓去關|處置|禁閉|注意股|韭菜|好禮|受益人|用保險|保險打造|推0\d{4}[A-Z]?|房價|房市|房貸|預售屋|樂透|保單|壽險|旅遊|星座|穿搭|戀愛|求職|徵才|校園|技職|獎學金|講座|抽獎|周年慶|週年慶|優惠|信用卡|贊助|公益|捐血|美食|餐廳|咖啡|飯店|健康|疫苗|減肥|寵物|球員|球賽|演唱會|電影|遊戲|選舉|縣長|市長|大樓|社區|食譜|家中|A股申購|內部人|行政總裁出售|首席.{1,4}官出售|展覽|頒獎|得獎|獲獎|表揚|校友|基金會|法拍|抹布|求婚|結婚|離婚|月球|太空站/],
 ];
 const EN = [
   [4, /\b(Taiwan|TSMC|Nvidia|semiconductors?|chip ?makers?|chips?|Micron|CXMT|SK Hynix|export controls?|rare earths?|Hormuz|FOMC|Fed(eral Reserve)?|rate (hikes?|cuts?|rises?|increases?)|interest rates?)\b/i],
   [3, /\b(Treasur(y|ies)|yields?|inflation|Nasdaq|S&P 500|Wall Street|stock futures|Markets Wrap|OpenAI|Anthropic|Oracle|CoreWeave|AMD|Intel|Broadcom|ASML|Samsung|data cent(er|re)s?|tariffs?|payrolls?|jobs report|Jensen Huang|Warsh)\b/i],
   [2, /\b(AI|artificial intelligence|China|Beijing|Xi|oil|crude|equities|stocks?|bonds?|recession|Google|Alphabet|Microsoft|Meta|Musk|SpaceX|Trump|Iran|Cuba|gold|dollar|bitcoin)\b/i],
+  [3, /\b(CPI|PPI|PCE|PMI|ISM|GDP|jobless claims|unemployment|retail sales|consumer (confidence|sentiment|prices?)|factory orders|durable goods|trade (deficit|surplus)|central bank|BOJ|ECB|PBOC)\b/i],
+  [-4, /^(Nigeria|Brazil|Argentina|Chile|Peru|Colombia|Turkey|South Africa|Egypt|Kenya|Poland|Czech|Hungary|Romania|Sweden|Norway|Denmark|Israel|Saudi|Pakistan|Bangladesh|Sri Lanka|Kazakhstan|Ukraine|New Zealand|Spanish|Spain|Portugal|Chicago['’]s)/],
   [-9, /^Opinion|our (next|latest) moves?|Investing Club|our \w+ investment case|how \w+ \w+ is trading|positioning our portfolio|worth watching this week/i],
   [-6, /\b(recipe|watch(es)?|divorce|retire(e|es|ment)|401\(?k|siblings?|brother|sister|estate|wedding|football|league|soccer|cricket|movie|album|travel|hotel|restaurant|dating|Premier League|my (late|wife|husband|dad|mom|father|mother)|here'?s what to know about your)\b/i],
 ];
 // 川普貼文只留跟市場有關的
 const TRUMP = /\b(China|Taiwan|chips?|semiconductors?|Nvidia|export controls?|tariffs?|trade (deal|war|truce)|Fed|Federal Reserve|Warsh|Powell|interest (rates?|expense)|inflation|stock market|economy|oil|Iran|Hormuz|rare earths?|data centers?|A\.?I\.?|dollar|crypto|Xi)\b/;
 const TICK = new Set('NVDA MU TSM AMD INTC AVGO ORCL MSFT GOOGL GOOG META AMZN AAPL TSLA ASML SMCI DELL MRVL QCOM ARM CRWV NBIS IREN NET SNDK WDC STX LRCX AMAT KLAC UMC ASX'.split(' '));
-export const score = (t, en, names) => (en ? EN : ZH).reduce((a, [p, r]) => a + (r.test(t) ? p : 0), 0) + (names?.test(t) ? 2 : 0);
+export const score = (t, en, names) => (en ? EN : ZH).reduce((a, [p, r]) => a + (r.test(t) ? p : 0), 0) + (names?.test(t) || (!en && HEAVY.test(t)) ? 2 : 0);
 export function keep(t, kind, o = {}, names) {
   if (kind === 'of') return true;
   if (kind === 'tr') return !/^(RT |Image post|Video post|Quote post|Repost)/i.test(t) && t.length > 40 && !/:$/.test(t) && TRUMP.test(t);
   if (o.ticker) { const m = t.match(/\|\s*([A-Z.]{1,6}) Stock News/); return !!m && TICK.has(m[1]); }
   return score(t, kind === 'en', names) >= (o.min ?? (kind === 'en' ? 4 : 2));
+}
+// 主題：M 國際和國內總經、I 經濟指標、W 國內權值股、F 會影響台股的國外消息。網頁用來篩選，也確保 M、I、W 不會被一般新聞擠掉
+// 權值股：加權指數成分股裡權重在前面的公司，每年要重看一次
+const HEAVY = /台積電?|TSMC|聯發科|MediaTek|鴻海|Foxconn|Hon Hai|台達電|廣達|日月光|聯電|緯創|緯穎|智邦|奇鋐|雙鴻|台光電|欣興|國巨|華碩|光寶科|研華|大立光|世芯|川湖|致茂|南亞科|華邦電|群聯|旺宏|瑞昱|聯詠|和碩|英業達|仁寶|技嘉|微星|貿聯|華城|(富邦|國泰|中信|兆豐|玉山|元大|第一|華南|合庫|永豐|台新新光|台新|新光|凱基|開發)金(?!融|屬|鐘|曲|馬|鷹)|上海商銀|金控(?!法)|中華電(?!動|池|影|商)|台灣大(哥大|(?=[（(]|\d|前|營收|獲利|EPS|法說))|遠傳(?!統)|台塑|(?<!東)南亞(?!科|地區|國家|各國|海嘯|大陸|裔|語|市場)|(?<![平舞後前一])台化|中鋼|統一(超|企業|集團|實|（1216|\(1216)|長榮(?!大學|中學)|陽明海運|萬海|貨櫃三雄|權值股/;
+const INDEX = /CPI|PPI|\bPCE\b|PMI|\bISM\b|GDP|JOLTS|\bADP\b|M1B|非農|就業(報告|數據|人數|市場)|失業(率|金|救濟)|初領|零售(銷售|業)|消費者(信心|物價)|物價(指數|年增|月增|漲)|生產者物價|工業生產|耐久財|工廠訂單|職缺|(新屋|成屋)(銷售|開工)|貿易(逆差|順差|收支|赤字)|外銷訂單|出口.{0,8}(年增|年減|月增|月減|億美元|連\d+|創|增\d|減\d|成長)|景氣(燈號|對策|領先|同時|信號)|領先指標|經濟成長率|通膨(率|數據|年增|升|降|放緩|降溫|升溫)|褐皮書|利率(決議|決策)|(Fed|聯準會|政策|貨幣政策|央行).{0,4}(會議)?(紀錄|紀要)|點陣圖|jobless|payrolls?|unemployment|inflation (data|report|rate|gauge|rose|rises?|fell|falls?|eases?|cools?|slows?|accelerat\w+|holds?)|retail sales|consumer (confidence|sentiment|prices?)|producer prices?|factory (orders|activity)|durable goods|trade (deficit|surplus|gap)|home (sales|prices)|industrial (production|output)|(Fed|FOMC|policy|meeting) minutes/i;
+const MACRO = /聯準會|聯儲|歐洲央行|日銀|人行|央行|升息|降息|(?<![毛營獲淨純益暴])利率|殖利率|美債|公債|通膨|通縮|衰退|鷹派|鴿派|偏鷹|偏鴿|華許|總經(?!理)|總體經濟|經濟(成長|展望|前景|數據|復甦|放緩|衰退|硬著陸|軟著陸|形勢|基本面)|中經院|台經院|主計總?處|國發會|\bIMF\b|世界銀行|OECD|美元|日圓|日元|人民幣|新?台幣|匯率|油價|原油|\bFed\b|FOMC|\bECB\b|\bBOJ\b|Treasur|\byields?\b|rate (hikes?|cuts?)|(interest|mortgage) rates?|\beconom(y|ic)\b|recession|Warsh|\boil\b|crude|central bank/i;
+const ABROAD = /美股|那斯達克|那指|道瓊|標普|費半|費城|ADR|輝達|英偉達|NVIDIA|黃仁勳|美光|博通|超微|英特爾|高通|OpenAI|Anthropic|甲骨文|微軟|Google|Alphabet|谷歌|\bMeta\b|亞馬遜|蘋果|特斯拉|馬斯克|SpaceX|CoreWeave|艾司摩爾|ASML|川普|白宮|美國|美中|中美|美伊|美日|美歐|中國|大陸|北京|習近平|華為|長鑫|中芯|三星|海力士|南韓|韓國|韓股|日本|日股|日經|日圓|日銀|歐洲|歐股|歐盟|德國|伊朗|以色列|古巴|俄羅斯|俄烏|荷[莫姆]茲|霍爾木茲|中東|OPEC|出口管制|稀土|關稅|華爾街|高盛|大摩|摩根|小摩|花旗|美銀|聯準會|聯儲|\bFed\b|亞股|國際油價|美債|美元/i;
+export function topics(x) {
+  const all = [x, ...(x.m || []).slice(0, 8)], hit = r => all.some(y => r.test((y.z || '') + ' ' + y.t));
+  return (hit(MACRO) || hit(INDEX) ? 'M' : '') + (hit(INDEX) ? 'I' : '') + (hit(HEAVY) ? 'W' : '') + (x.k === 'en' || x.k === 'tr' || x.s === '聯準會' || hit(ABROAD) ? 'F' : '');
 }
 export const clean = (t, o = {}) => (o.ticker ? t.replace(/\s*\|\s*[A-Z.]{1,6} Stock News.*$/, '') : t).replace(/\s*[｜|]\s*(鉅亨網|Anue鉅亨|科技新報|TechNews).*$/, '').trim();
 
@@ -168,17 +202,18 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
   const prev = await old || {}, cut = Date.now() - 72 * 36e5, seen = new Map(), same = new Set(), err = new Set(), stat = {};
   const add = x => { const k = x.s + '|' + x.t; if (seen.has(x.u) || same.has(k)) return false; seen.set(x.u, x); same.add(k); return true; };
   names ||= prev.nm || []; tracked ||= prev.tk || [];
-  for (const { m = [], a0, at0, n, v, e, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
+  for (const { m = [], a0, at0, n, v, e, j, p, ...x } of prev.items || []) for (const y of [{ ...x, at: at0 || x.at }, ...m]) if (y.k && Date.parse(y.at) > cut) add({ ...y, u: tidy(y.u) });
   const had = seen.size, NM = names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null, trk = new Set(tracked);
   for (const [src, kind, url, o = {}] of FEEDS) {
     const c = stat[src] ||= [0, 0]; let n = 0;
     for (const m of (raw[url] || '').matchAll(/<(item|entry)[\s>]([\s\S]*?)<\/\1>/g)) {
       let t = tag(m[2], 'title'); const u = tidy(tag(m[2], 'link') || (m[2].match(/<link[^>]*href="([^"]+)/) || [])[1] || ''), d = when(tag(m[2], 'pubDate') || tag(m[2], 'dc:date') || tag(m[2], 'updated'), o.tz);
       if (!t || !/^https?:\/\//.test(u) || isNaN(d)) continue;
+      let from = src; if (o.gn) { const i = t.lastIndexOf(' - '); from = tag(m[2], 'source') || t.slice(i + 3); if (i < 8 || !PUB.test(from)) continue; t = t.slice(0, i).replace(/\s*[-|｜]\s*(新聞|產業|證券|金融|財經|即時|股市|理財|國際|要聞|焦點|台股|科技|產經|頭條新聞|MoneyDJ理財網).{0,12}$/, ''); }
       n++; c[0]++;
       if (d > Date.now() + 36e5 || +d < cut || seen.has(u) || !keep(t, kind, o, NM)) continue;
       t = clean(t, o);
-      const x = { t, s: src, u, at: stamp(d), k: kind };
+      const x = { t, s: from.slice(0, 12), u, at: stamp(d), k: kind };
       if (kind === 'tr') x.t = t.length > 230 ? t.slice(0, 230).replace(/\s+\S*$/, '') + '…' : t;
       if (src === '聯準會') { const z = fedTitle(t); if (z) x.z = z; }
       if (add(x)) c[1]++;
@@ -209,7 +244,9 @@ export async function collect({ get, old, names, tracked, batch = 6, maxTr = 45,
       } catch (e) { log('翻譯失敗 ' + e.message); stop = true; }
     }
   }));
-  const items = group([...seen.values()], 0.26).slice(0, 320).map(x => ({ ...x, ...(x.m?.length > 40 ? { n: x.m.length, m: x.m.slice(0, 40) } : {}), ...scoreGroup(x) }));
+  // 最多留 340 組：最新的 240 組都留；更早的只留總經、指標和權值股，這幾類才不會一下就被擠掉
+  const items = group([...seen.values()], 0.26).map(x => ({ ...x, p: topics(x) })).filter((x, i) => i < 240 || /[MIW]/.test(x.p)).slice(0, 340)
+    .map(x => ({ ...x, ...(x.m?.length > 40 ? { n: x.m.length, m: x.m.slice(0, 40) } : {}), ...scoreGroup(x) }));
   log('新聞 ' + Object.entries(stat).map(([k, v]) => `${k}${v[1]}/${v[0]}`).join('、') + `｜譯文採用${ok}、不採用${bad}｜新標題${seen.size - had}則，去重複後共${items.length}組${err.size ? '，沒連上：' + [...err].join('、') : ''}`);
-  return { updated: stamp(new Date()), src: SOURCES, err: [...err], nm: names, tk: [...tracked], items };
+  return { updated: stamp(new Date()), cAt: prev.cAt, src: SOURCES, err: [...err], nm: names, tk: [...tracked], items }; // cAt：Claude 上次評分的時間
 }
