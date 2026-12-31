@@ -7,7 +7,7 @@
 | 內容 | 怎麼更新 | 什麼時候 |
 |---|---|---|
 | 最新新聞 | 下面列的來源 | 打開網頁時當場抓（10 分鐘內抓過就直接用） |
-| 經濟指標（國外） | Nasdaq 經濟日曆，有市場預期 | 打開網頁時補抓前後幾天的（5 分鐘內抓過就直接用） |
+| 經濟指標（國外） | Nasdaq 經濟日曆，有市場預期 | GitHub 更新時；Claude 每次評分前也會先更新一次 |
 | 經濟指標（台灣） | 主計總處統計資訊網、中央銀行、中經院 | GitHub 定時；一個月才變一次 |
 | 最新新聞的利多、利空分數 | Claude 定時評，中間由模型和程式先評，見下面 | 抓到新聞就有，之後換成比較準的 |
 | 大盤、櫃買、個股收盤、三大法人 | 證交所、櫃買中心盤後資料 | 打開網頁時，已經公布但手上沒有的，當場補上（5 分鐘內抓過就直接用） |
@@ -46,6 +46,7 @@
 - Nasdaq 日曆標的日期比美東時間晚一天，程式會換算成台灣時間。它沒寫哪個數字是年增、哪個是月增，程式用大小判斷（年增通常大很多），差不多大時就不列
 - 它偶爾會亂回「查無資料」，程式會多要幾次；真的沒拿到的那天沿用上次的
 - 台灣的指標官方沒有提供市場預期，只跟上次比
+- 網頁不能當場抓：Netlify 的主機連不上 Nasdaq（2026/12/31 試過會一直等到逾時），GitHub 的可以
 
 ## 最新新聞怎麼評分
 
@@ -72,9 +73,9 @@ GitHub 的定時很晚才跑時，剛出來的新聞會一直掛著「估」。�
 
 1. 網站上的 `data/`，最快出現
 2. GitHub 上最新的 `data/`，有比較新就換上去。所以這個專案要維持公開，定時更新也不用重新部署（提交訊息都有 `[skip netlify]`，省 Netlify 額度）
-3. `/api/news`、`/api/market` 和 `/api/macro`，由 Netlify 當場去抓。沒接 Netlify 或抓不到時，就用第 2 步的
+3. `/api/news` 和 `/api/market`，由 Netlify 當場去抓。沒接 Netlify 或抓不到時，就用第 2 步的
 
-檢查當場抓正不正常：打開 `/api/market?v=check`（重抓最近一個交易日，和存好的比對，`diff` 是空的就對）、`/api/news?v=check` 和 `/api/macro?v=check`（`err` 是沒連上的來源）。
+檢查當場抓正不正常：打開 `/api/market?v=check`（重抓最近一個交易日，和存好的比對，`diff` 是空的就對）和 `/api/news?v=check`（`err` 是沒連上的來源）。
 
 Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃收盤同時向 Yahoo 查一份備用；上櫃公司的重大訊息太慢，只由 GitHub 定時抓。
 
@@ -86,7 +87,7 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 - `scripts/news.mjs`：新聞來源、篩選、分組、主題、翻譯檢查；`scripts/macro.mjs`：經濟指標
 - `scripts/score.mjs`、`scripts/weights.mjs`：新聞分數；`scripts/claude-score.mjs`：Claude 定時評分；`scripts/ai-score.mjs`、`.github/workflows/score.yml`：用模型評分
 - `scripts/market.mjs`：行情的網址、讀法、缺什麼補什麼
-- `netlify/functions/`：打開網頁時當場抓新聞、行情、經濟指標；`netlify.toml`：Netlify 設定和安全設定
+- `netlify/functions/`：打開網頁時當場抓新聞、行情；`netlify.toml`：Netlify 設定和安全設定
 - `scripts/update.mjs`：抓行情、新聞和經濟指標（`MODE=auto` 自己判斷要不要抓行情）；`.github/workflows/update.yml`：定時執行
 - `scripts/brief.mjs`、`scripts/apply.mjs`：判讀時用的整理和寫回工具
 

@@ -1,6 +1,6 @@
 // 經濟指標：最近一次公布的數字、市場預期、前值，還有接下來要公布的日期
 // 國外：Nasdaq 經濟日曆（有預期值）；台灣：主計總處「中華民國統計資訊網」、中央銀行、中經院的官方頁面
-// GitHub 定時更新和網頁即時抓（/api/macro）都用這一支。每個指標只留最近一次
+// 由 GitHub 更新時執行（update.mjs）。Netlify 連不上 Nasdaq，所以網頁不能當場抓。每個指標只留最近一次
 import { stamp } from './news.mjs';
 
 const CAL = d => `https://api.nasdaq.com/api/calendar/economicevents?date=${d}`;
@@ -192,7 +192,7 @@ export async function taiwan({ get, log = () => {}, now = Date.now() }) {
 const CFG = new Map([...FOREIGN.map(x => [x.k, { n: x.n, w: x.w, ...(x.h ? { h: x.h } : {}) }]), ...TW.map(r => [r[0], { n: r[3], w: r[4], ...(r[7] ? { h: r[7] } : {}) }]), ['tw.rate', { h: '每季開會一次' }], ['tw.pmi', { h: '50以上是擴張' }]]);
 
 // ---------- 全部合起來 ----------
-// back、ahead：日曆往前、往後抓幾天；tw：要不要抓台灣的頁面（當場抓時不抓，那些一個月才變一次）
+// back、ahead：日曆往前、往後抓幾天；tw：要不要看台灣的頁面（測試時可以關掉）
 export async function macro({ get, old = {}, back = 3, ahead = 21, tw = true, batch = 5, log = () => {}, now = Date.now() }) {
   const today = stamp(new Date(now)).slice(0, 10), iso = stamp(new Date(now)), err = [];
   if (!old.now?.length) back = Math.max(back, 100); // 第一次：往前抓 100 天，每季的指標才有

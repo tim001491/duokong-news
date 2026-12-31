@@ -25,7 +25,7 @@ $('fr').onclick=()=>{put(hold);document.querySelector('nav').scrollIntoView()};
 const site=load('data/',15000).then(offer);
 const takeM=x=>{if(x?.now?.length&&(!mac||x.updated>mac.updated)){mac=x;drawM()}},RAW='https://raw.githubusercontent.com/tim001491/duokong-news/main/data/';grab('data/macro.json',15000).then(takeM); // 經濟指標自己一份，不跟新聞綁在一起
 async function refresh(){if(busy)return;busy=1;last=Date.now();clock();$('lv').textContent='正在抓最新的新聞…';
-const live=grab('/api/news',15000);grab(RAW+'macro.json',12000).then(takeM);grab('/api/macro',15000).then(takeM);grab('/api/market',15000).then(async m=>{await site;if(m?.px)offer([null,m,null])});offer(await load(RAW,12000));
+const live=grab('/api/news',15000);grab(RAW+'macro.json',12000).then(takeM);grab('/api/market',15000).then(async m=>{await site;if(m?.px)offer([null,m,null])});offer(await load(RAW,12000));
 const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
 if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);miss=0;$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
 else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
