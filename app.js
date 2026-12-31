@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),tm=s=>md(s)+' '+s.slice(11,16),E=s=>String
 const K={N:'還沒反映',O:'持續中',R:'已反映'};
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v),cm=n=>Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0});
 const today=new Date(Date.now()+288e5).toISOString().slice(0,10),link=u=>/^https?:\/\//.test(u||'')?E(u):'';
-let f={s:'',k:'N',c:'',q:''},lim=40,nf='',nv='',nt='',nq='',nl=40,mac=null,mv='';try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}
+let f={s:'',k:'N',c:'',q:''},lim=40,nf='',nv='',nt='',nq='',nl=40,mac=null,mv='',dx=location.hash=='#dates';try{Object.assign(f,JSON.parse(localStorage.getItem('nf')||'{}'),{q:''})}catch(e){}try{dx=dx||!!localStorage.getItem('dx')}catch(e){}
 // 資料有三個地方：網站上的、GitHub 上的（比較新）、當場抓的新聞。先到先畫，比較新的再換上去
 const grab=(u,t)=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout(t)}).then(r=>r.ok?r.json():null).catch(()=>null),load=(b,t)=>Promise.all(['news','market','headlines'].map(n=>grab(b+n+'.json',t)));
 let now=[null,null,null],hold=null,last=0,busy=0,miss=0;
@@ -23,7 +23,7 @@ if(!now[0]||!reading()||(c[0]===now[0]&&c[2]===now[2]))return put(c);
 hold=c;$('fr').hidden=false;if(c[1]!==now[1]){now[1]=c[1];show(...now,false)}}; // 正在看新聞：行情先換，新聞等他按
 $('fr').onclick=()=>{put(hold);document.querySelector('nav').scrollIntoView()};
 const site=load('data/',15000).then(offer);
-const takeM=x=>{if(x?.now?.length&&(!mac||x.updated>mac.updated)){mac=x;drawM()}},RAW='https://raw.githubusercontent.com/tim001491/duokong-news/main/data/';grab('data/macro.json',15000).then(takeM); // 經濟指標自己一份，不跟新聞綁在一起
+const takeM=x=>{if(x?.now?.length&&(!mac||x.updated>mac.updated)){mac=x;drawM();drawD()}},RAW='https://raw.githubusercontent.com/tim001491/duokong-news/main/data/';grab('data/macro.json',15000).then(takeM); // 經濟指標自己一份，不跟新聞綁在一起
 async function refresh(){if(busy)return;busy=1;last=Date.now();clock();$('lv').textContent='正在抓最新的新聞…';
 const live=grab('/api/news',15000);grab(RAW+'macro.json',12000).then(takeM);grab('/api/market',15000).then(async m=>{await site;if(m?.px)offer([null,m,null])});offer(await load(RAW,12000));
 const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
@@ -34,6 +34,17 @@ Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料�
 const upShow=()=>{$('up').hidden=scrollY<innerHeight};addEventListener('scroll',upShow,{passive:true});upShow();
 $('up').onclick=()=>{if(hold)put(hold);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)refresh()}); // 放著超過10分鐘再回來看，就重抓
+// 重要日期：判讀時寫的（法說會、法案…），再自動加上排定的重要經濟指標。平常只列最近4個，按鈕展開看全部
+const DK={'us.fed':['利率決議',/Fed|聯準會/],'us.min':['Fed會議紀錄',/會議紀錄/],'us.cpi':['CPI',/CPI/],'us.cpce':['PCE物價',/PCE/],'us.ppi':['PPI',/PPI/],'us.nfp':['非農就業',/非農|就業/],'us.un':['失業率',/失業率|就業/],'us.gdp':['GDP',/GDP/],'us.rs':['零售銷售',/零售/],'us.ism':['ISM製造業',/ISM製造/],'us.isms':['ISM服務業',/ISM服務/],'cn.pmi':['官方PMI',/中國.*PMI/],'cn.gdp':['經濟成長率',/中國.*(GDP|成長率)/],'jp.boj':['央行利率決議',/日本央行|日銀/],'kr.ex':['出口',/韓國.*出口/],'eu.ecb':['央行利率決議',/歐洲央行/],'tw.ord':['外銷訂單',/外銷訂單/],'tw.ex':['出口',/台灣.*出口/],'tw.cpi':['CPI',/台灣.*CPI/],'tw.li':['景氣燈號',/景氣/],'tw.gdp':['經濟成長率',/成長率/]};
+function drawD(){
+const cal=now[0]?.cal;if(!cal)return;
+const T=n=>new Date(Date.now()+288e5+n).toISOString(),d0=T(0).slice(0,10),d1=T(864e5).slice(0,10),cut=T(-18e5),A={};
+for(const x of mac?.next||[]){const k=DK[x.k],d=x.t.slice(0,10),h=x.t.slice(11,16);if(!k||(x.k=='kr.ex'&&+d.slice(8)>10)||cal.some(r=>r[0]==d&&k[1].test(r[2])))continue;(A[d+h+x.c]||=[d,h,x.c,[]])[3].push(k[0])} // 韓國出口月中那次只是修正，不列
+const L=[...cal,...Object.values(A).map(([d,h,c,n])=>[d,h,c+n.join('、')])].filter(r=>r[0]>d0||(r[0]==d0&&(!r[1]||r[0]+'T'+r[1]>=cut.slice(0,16)))).sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));
+const N=4,S=dx?L:L.slice(0,N);$('dt').hidden=!L.length;$('dn').hidden=!dx;
+$('dl').innerHTML=S.map((r,i)=>`<li${r[0]==d0?' class="now"':''}><b>${i&&S[i-1][0]==r[0]?'':r[0]==d0?'今天 '+md(r[0]):r[0]==d1?'明天 '+md(r[0]):md(r[0])+`（${'日一二三四五六'[new Date(r[0]+'T00:00:00Z').getUTCDay()]}）`}</b><span>${r[1]?`<i>${E(r[1])}</i>`:''}${E(r[2])}</span></li>`).join('');
+$('dx').hidden=L.length<=N;$('dx').textContent=dx?'收合 ▴':`展開全部${L.length}個 ▾`;$('dx').setAttribute('aria-expanded',!!dx);
+$('dx').onclick=()=>{dx=!dx;try{localStorage.setItem('dx',dx?1:'')}catch(e){}drawD()}}
 // 經濟指標：最近公布、各國最新一次、接下來要公布的
 function drawM(){
 const C={tw:['台灣'],us:['美國'],as:['中國','日本','韓國','歐元區','英國']},wd=d=>'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()],mi=s=>E(s).replace(/-(?=\d)/g,'−'),now=new Date(Date.now()+288e5).toISOString().slice(0,19)+'+08:00';
@@ -74,7 +85,7 @@ $('mk').innerHTML=T.join('');$('mk').hidden=!T.length;
 const old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
 $('upd').innerHTML=`${old?'<b class="u">行情超過4天沒有更新，自動抓資料可能停了。</b> ':''}${M?.err?.length?`這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;$('upd').hidden=!$('upd').innerHTML;
 // 分頁
-const TB=['list','news','macro','dates'],go=v=>{for(const k of TB){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>TB.includes(location.hash.slice(1))?location.hash.slice(1):'list';
+const TB=['list','news','macro'],go=v=>{for(const k of TB){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>TB.includes(location.hash.slice(1))?location.hash.slice(1):'list';
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;history.replaceState(null,'','#'+v);go(v)};onhashchange=()=>go(cur());go(cur());
 // 追蹤表
 if(f.k=='F'&&!fl)f.k='N';
@@ -106,5 +117,5 @@ $('nl').innerHTML=L.slice(0,nl).map(x=>{const m=x.m||[],c=x.n||m.length;return `
 $('nk').onchange=e=>{nf=e.target.value;nl=40;drawN()};$('nt').onclick=e=>{const b=e.target.closest('button');if(!b)return;nt=b.dataset.v;nl=40;drawN()};$('ny').onclick=e=>{const b=e.target.closest('button');if(!b)return;nv=b.dataset.v;nl=40;drawN()};$('nq').oninput=e=>{nq=e.target.value.trim().toLowerCase();nl=40;drawN()};$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
 $('ns').innerHTML=`${H?.src?.length?`<b>自動抓的${H.src.length}個來源：</b>${E(H.src.join('、'))}。`:''}已去掉重複和跟市場無關的。英文標題是機器翻譯，請以原文為準。川普貼文來自第三方存檔網站。${H?.err?.length?`<br>這次沒連上：${E(H.err.join('、'))}`:''}`;
 }
-$('cal').innerHTML=(N.cal||[]).filter(r=>r[0]>=today).map(r=>`<li><b>${md(r[0])}（${'日一二三四五六'[new Date(r[0]+'T00:00:00Z').getUTCDay()]}）</b><span>${r[1]?E(r[1])+' ':''}${E(r[2])}</span></li>`).join('')||'<li>目前沒有排定的日期。</li>';
+drawD();
 }}

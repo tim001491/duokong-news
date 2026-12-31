@@ -82,7 +82,7 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 ## 檔案
 
 - `index.html`：網頁的版面；`app.js`：網頁的程式；`calc.js`：算消息後漲跌和要不要重看
-- `data/news.json`：200 條消息和重要日期（判讀結果）
+- `data/news.json`：200 條消息和重要日期（判讀結果）。網頁上半部的「重要日期」會自動再加上 `data/macro.json` 裡排定的重要指標，同一天已經寫過的不重複（對照表是 `app.js` 的 `DK`）
 - `data/market.json`、`data/headlines.json`、`data/macro.json`：自動抓的行情、新聞標題和經濟指標
 - `scripts/news.mjs`：新聞來源、篩選、分組、主題、翻譯檢查；`scripts/macro.mjs`：經濟指標
 - `scripts/score.mjs`、`scripts/weights.mjs`：新聞分數；`scripts/claude-score.mjs`：Claude 定時評分；`scripts/ai-score.mjs`、`.github/workflows/score.yml`：用模型評分
