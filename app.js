@@ -33,20 +33,20 @@ Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料�
 // ---------- 請 Claude 現在評分 ----------
 // 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 30 秒看一次 GitHub 上有沒有新的分數。密碼和按的時間只記在這支手機
 const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
-const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent='打開 Claude 的定時工作';$('cm').append(' ',a)}};
+const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent='打開 Claude 的定時工作';if(link===2)a.onclick=()=>{const at=Date.now();mem.set('cAt',at);setTimeout(cWait,0,at,'到 Claude 按了「立即執行」（Run now）以後，回到這裡等就好。')};$('cm').append(' ',a)}}; // link 是 2：點了連結就開始等新分數
 const cBusy=b=>{$('cb').disabled=b;$('cb').textContent=b?'Claude 評分中…':'請 Claude 現在評分'};
-const WAIT=12*6e4;let cT=0;
-async function cWatch(at){clearTimeout(cT);const H=await grab(RAW+'headlines.json?t='+Date.now(),15000);
+const WAIT=12*6e4;let cT=0,cN=0; // cN：按「不等了」就加一，正在讀的那次就不算
+async function cWatch(at){clearTimeout(cT);const n=cN,H=await grab(RAW+'headlines.json?t='+Date.now(),15000);if(n!==cN)return;
 if(H?.cAt&&Date.parse(H.cAt)>at){mem.set('cAt',null);cBusy(false);cSay(`評好了，分數是${tm(H.cAt)}的。`);return offer([null,null,H])}
 if(Date.now()-at>WAIT){mem.set('cAt',null);cBusy(false);return cSay('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1)}
 cT=setTimeout(cWatch,3e4,at)}
-const cWait=at=>{cBusy(true);$('cf').hidden=true;cSay('已經請 Claude 評分，通常3到5分鐘，最久約10分鐘。好了會自動換上，可以先關掉網頁。');cT=setTimeout(cWatch,Math.max(1e3,at+9e4-Date.now()),at)};
+const cWait=(at,say='正在等新的分數。')=>{clearTimeout(cT);cBusy(true);$('cf').hidden=true;cSay(say+'通常3到5分鐘，最久約10分鐘，好了會自動換上，可以先關掉網頁。');const b=document.createElement('button');b.textContent='不等了';b.onclick=()=>{clearTimeout(cT);cN++;mem.set('cAt',null);cBusy(false);cSay('')};$('cm').append(b);cT=setTimeout(cWatch,Math.max(1e3,at+9e4-Date.now()),at)};
 async function cGo(pin){cBusy(true);cSay('正在叫 Claude…');const at=Date.now();
 const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),signal:AbortSignal.timeout(15000)}).then(async r=>r.status===429?'many':(await r.json()).code).catch(()=>'net');
 if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
 cBusy(false);
 if(r==='pin'||r==='wrong'){mem.set('cPin',null);$('cf').hidden=false;cSay(r==='wrong'?'密碼不對，再試一次。':'第一次用要輸入密碼，之後這支手機會記住。');return $('cp').focus()}
-cSay({setup:'按鈕還沒設定好。先用這個：點「多空新聞評分（中午到晚上）」，再按立即執行（Run now）。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',!['limit','many','net'].includes(r))}
+cSay({setup:'按鈕還沒設定好。先用這個：點「多空新聞評分（中午到晚上）」，再按立即執行（Run now）。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
 $('cb').onclick=()=>cGo(mem.get('cPin')||'');
 $('cf').onsubmit=e=>{e.preventDefault();const p=$('cp').value.trim();if(p)cGo(p)};
 {const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
