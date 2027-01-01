@@ -76,7 +76,7 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 #cs1 { margin-top: 6px; font-size: 15px; line-height: 1.9; color: var(--mut) } #cs1 .on { color: var(--ink); font-weight: 700 } #cs1 .ok { color: var(--ink) }
 .cs #cx { margin-top: 10px; min-height: 44px; font-size: 16px; background: var(--bg); color: var(--pt) }
 
-/* 重要日期、股價籌碼 */
+/* 重要日期、市場關鍵數據 */
 .dt { padding-top: 26px } .dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px }
 .dh button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--soft); color: var(--pt); font-size: 15px; white-space: nowrap }
 .dt li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.55 } .dt li.c { border: 0; padding-top: 0 }

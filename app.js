@@ -12,7 +12,7 @@ let now=[null,null,null],hold=null,last=0,busy=0,miss=0;
 const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort().at(-1);if(!t)return;
 const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
 $('ts').textContent=ago+(miss?'，沒抓到新的':'');$('ts').hidden=busy||m<60; // 資料超過一小時沒更新才出現
-$('td').innerHTML=[H&&['最新新聞',H.updated],M&&['股價籌碼',M.updated],H?.cAt&&['Claude評分',H.cAt],N&&['重大消息追蹤判讀',N.judged]].filter(Boolean).map(([a,b])=>`<span>${a}<b>${E(tm(b))}</b></span>`).join('')};
+$('td').innerHTML=[H&&['最新新聞',H.updated],M&&['市場關鍵數據',M.updated],H?.cAt&&['Claude評分',H.cAt],N&&['重大消息追蹤判讀',N.judged]].filter(Boolean).map(([a,b])=>`<span>${a}<b>${E(tm(b))}</b></span>`).join('')};
 setInterval(clock,3e4);
 const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
@@ -129,7 +129,7 @@ for(const x of H?.items||[])if(x.e)delete x.v;
 const HS=(H?.items||[]).filter(x=>x.v!=null),add=L=>{const o={u:0,d:0,nu:0,nd:0,n:L.length};for(const x of L)x.v>0?(o.u+=x.v,o.nu++):x.v<0&&(o.d-=x.v,o.nd++);o.s=o.u-o.d;o.j=L.filter(x=>x.j).length;o.w=Math.abs(o.s)<=8?'多空差不多':o.s>0?'偏多':'偏空';return o}; // 總分平均會差8分左右，差距這麼小就不說偏哪邊
 const s100=add(HS.slice(0,100)),pre=add(HS.slice(100,200));
 $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}則新聞標題</small><div class="nt2"><b>${s100.w}</b>${net(s100.s,Math.abs(s100.s)<=8)}</div>${split(s100.u,s100.d,s100.nu,s100.nd,'則')}<p class="mut">從${md(HS[s100.n-1].at)} ${HS[s100.n-1].at.slice(11,16)}開始。${pre.n>49?`再往前${pre.n}則是${sg(pre.s)}分。`:''}${s100.j?`Claude只看標題評的，可能有錯。`:'分數是AI模型看標題評的，會有錯。'}${H.items.length>HS.length?`<br>還有${H.items.length-HS.length}則沒評分，沒算進去。要評就按下面的按鈕。`:''}</p>`;
-// 股價籌碼：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結)
+// 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結)
 const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x)}</small>`}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期交所沒有的日子，用 Claude 從新聞補的
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null},upTo=(a,d)=>(a||[]).filter(r=>r[1]&&r[0]<=d).at(-1);
@@ -144,7 +144,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
 $('mk').innerHTML=T.join('');$('mk').hidden=$('mkh').hidden=!T.length;$('mkt').textContent=M?`${tm(M.updated)} 更新`:'';
 const old=M&&Date.now()-Date.parse(M.updated)>4*864e5,er=(M?.err||[]).map(e=>e.split('：')[0]),fx=e=>/^(外資期貨|微台)/.test(e),lost=er.filter(e=>!fx(e)); // 外資期貨真的少了某一天才說；微台不在這 8 格裡，不用說
-$('upd').innerHTML=[old&&'<b class="u">股價籌碼超過4天沒有更新，自動抓資料可能停了。</b>',F.gap.length&&F.oi.length&&`${er.some(fx)?'期交所連不上，':''}外資期貨還停在${md(F.oi.at(-1)[0])}。`,lost.length&&`這次沒抓到：${E(lost.join('、'))}`].filter(Boolean).join(' ');$('upd').hidden=!$('upd').innerHTML;
+$('upd').innerHTML=[old&&'<b class="u">市場關鍵數據超過4天沒有更新，自動抓資料可能停了。</b>',F.gap.length&&F.oi.length&&`${er.some(fx)?'期交所連不上，':''}外資期貨還停在${md(F.oi.at(-1)[0])}。`,lost.length&&`這次沒抓到：${E(lost.join('、'))}`].filter(Boolean).join(' ');$('upd').hidden=!$('upd').innerHTML;
 // 分頁
 const TB=['list','news','macro'],go=v=>{for(const k of TB){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>TB.includes(location.hash.slice(1))?location.hash.slice(1):'list';
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;history.replaceState(null,'','#'+v);go(v)};onhashchange=()=>go(cur());go(cur());
