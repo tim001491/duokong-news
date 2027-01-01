@@ -101,15 +101,16 @@ const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.imp
 const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
 // 左紅右綠一整條，長度照分數比；net：右邊的相減分數，紅是偏多、綠是偏空
 const split=(u,d,nu,nd,q)=>`<div class="sp"><div class="b up" style="flex-grow:${u}">利多 ${u}分・${nu}${q}</div><div class="b dn" style="flex-grow:${d}">利空 ${d}分・${nd}${q}</div></div>`,net=(v,flat)=>`<b class="${flat||!v?'':v>0?'u':'d'}">${sg(v)}<i>分</i></b>`;
-$('hl').innerHTML=`<small>還沒反映的消息</small><span>${un==bn?'多空一樣重':bn>un?'利空比利多重':'利多比利空重'}</span>`;$('hs').innerHTML=`${sg(un-bn)}<i>分</i>`;$('he').className='he'+(un==bn?'':bn>un?' dn':' up');
-$('sub').textContent=`追蹤表200條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）`.replace('200',D.length);
+$('hl').innerHTML=`<small>還沒反映的大消息</small><span>${un==bn?'多空一樣重':bn>un?'利空比利多重':'利多比利空重'}</span>`;$('hs').innerHTML=`${sg(un-bn)}<i>分</i>`;$('he').className='he'+(un==bn?'':bn>un?' dn':' up');
+$('ht').textContent=`${tm(N.judged)} 判讀`;$('sh').textContent=`這${D.length}條大消息，分成三種：`;$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
+$('sub').textContent=`200條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）`.replace('200',D.length);
 $('st').innerHTML=['N','O','R'].map(k=>`<div><div class="nt2"><b>${K[k]}</b>${net(sum('u',k)-sum('d',k))}</div>${split(sum('u',k),sum('d',k),num('u',k),num('d',k),'條')}</div>`).join('');
 // 最新新聞的分數：固定看評過的最新100則，免得有時新聞多、有時少，分數忽高忽低
 // 程式粗估的（e）不顯示也不算分，標「未評」，等 Claude 或模型評過才有分數（使用者 2027-01-01 要求）
 for(const x of H?.items||[])if(x.e)delete x.v;
 const HS=(H?.items||[]).filter(x=>x.v!=null),add=L=>{const o={u:0,d:0,nu:0,nd:0,n:L.length};for(const x of L)x.v>0?(o.u+=x.v,o.nu++):x.v<0&&(o.d-=x.v,o.nd++);o.s=o.u-o.d;o.j=L.filter(x=>x.j).length;o.w=Math.abs(o.s)<=8?'多空差不多':o.s>0?'偏多':'偏空';return o}; // 總分平均會差8分左右，差距這麼小就不說偏哪邊
 const s100=add(HS.slice(0,100)),pre=add(HS.slice(100,200));
-$('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新新聞${s100.n}則</small><div class="nt2"><b>${s100.w}</b>${net(s100.s,Math.abs(s100.s)<=8)}</div>${split(s100.u,s100.d,s100.nu,s100.nd,'則')}<p class="mut">從${md(HS[s100.n-1].at)} ${HS[s100.n-1].at.slice(11,16)}開始。${pre.n>49?`再往前${pre.n}則是${sg(pre.s)}分。`:''}${s100.j?`${s100.j}則由Claude評分${H.cAt?`（${md(H.cAt)} ${H.cAt.slice(11,16)}）`:''}。只看標題，可能有錯。`:'分數是AI模型看標題評的，會有錯。'}${H.items.length>HS.length?`<br>還有${H.items.length-HS.length}則沒評分，沒算進去。要評就按下面的按鈕。`:''}</p>`;
+$('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}則新聞標題</small><div class="nt2"><b>${s100.w}</b>${net(s100.s,Math.abs(s100.s)<=8)}</div>${split(s100.u,s100.d,s100.nu,s100.nd,'則')}<p class="mut">從${md(HS[s100.n-1].at)} ${HS[s100.n-1].at.slice(11,16)}開始。${pre.n>49?`再往前${pre.n}則是${sg(pre.s)}分。`:''}${s100.j?`Claude只看標題評的，可能有錯。`:'分數是AI模型看標題評的，會有錯。'}${H.items.length>HS.length?`<br>還有${H.items.length-HS.length}則沒評分，沒算進去。要評就按下面的按鈕。`:''}</p>`;
 // 最新數字
 const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v)}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${x?`<small>${E(x)}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null};
