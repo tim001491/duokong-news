@@ -47,10 +47,10 @@ export const READ = {
   margin: (j, d) => { const r = j.stat === 'OK' && j.date === flat(d) && j.tables?.[0]?.data?.find(r => r[0].startsWith('融資金額')); return r ? [r2(num(r[5]) / 1e5), r2(num(r[4]) / 1e5)] : null; },
   // [[日期, 1 美元換多少台幣], …]，最新的在前
   twd: s => [...s.replace(/<[^>]+>/g, ' ').matchAll(/(\d{4})\/(\d\d)\/(\d\d)\s+(\d\d\.\d{2,4})(?!\d)/g)].map(m => [`${m[1]}-${m[2]}-${m[3]}`, +m[4]]),
-  // [[日期, 外資, 投信, 自營], …] 台指期淨未平倉；結束日還沒有資料時，期交所會回一頁錯誤訊息，這時回傳 null
+  // [[日期, 外資, 投信, 自營, 外資多單], …] 台指期淨未平倉（最後一個只算多單）；結束日還沒有資料時，期交所會回一頁錯誤訊息，這時回傳 null
   oi: s => {
-    const rows = csv(s), c = rows[0].indexOf('多空未平倉口數淨額'), o = {}; if (c < 0) return null;
-    for (const r of rows.slice(1)) { if (!/^\d{4}\/\d\d\/\d\d$/.test(r[0]) || r[1] !== '臺股期貨') continue; const d = r[0].replaceAll('/', '-'); (o[d] ||= [d, null, null, null])[r[2].startsWith('外資') ? 1 : r[2] === '投信' ? 2 : 3] = num(r[c]); }
+    const rows = csv(s), c = rows[0].indexOf('多空未平倉口數淨額'), b = rows[0].indexOf('多方未平倉口數'), o = {}; if (c < 0) return null;
+    for (const r of rows.slice(1)) { if (!/^\d{4}\/\d\d\/\d\d$/.test(r[0]) || r[1] !== '臺股期貨') continue; const d = r[0].replaceAll('/', '-'); (o[d] ||= [d, null, null, null, null])[r[2].startsWith('外資') ? 1 : r[2] === '投信' ? 2 : 3] = num(r[c]); if (b > 0 && r[2].startsWith('外資')) o[d][4] = num(r[b]); }
     return Object.values(o);
   },
   // {day, night}，各是 [交易日, 合約, 開, 高, 低, 收, 漲跌]，取最近月

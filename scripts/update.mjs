@@ -137,7 +137,7 @@ await step('外資期貨未平倉', async () => {
   for (const e of new Set([today, ...days.slice(-3).reverse()])) { const r = READ.oi(await pull('oi', e, 1500)); if (r) {
     for (const x of r) oi[x[0]] = x;
     // 網頁要算 3 個月平均：期交所通了以後，從手上最早的一天往前補到 95 天前，一次約 25 天
-    for (let k = 0; k < 6; k++) { const f = Object.keys(oi).sort()[0], p = Object.keys(px.TAIEX).filter(d => d < f && d >= addDay(today, -95)).sort().at(-1); if (!p) break; const q = READ.oi(await pull('oi', p, 1500)); if (!q) break; for (const x of q) oi[x[0]] ||= x; }
+    for (let k = 0; k < 6; k++) { const f = Object.keys(oi).sort()[0], p = Object.keys(px.TAIEX).filter(d => d < f && d >= addDay(today, -95)).sort().at(-1); if (!p) break; const q = READ.oi(await pull('oi', p, 1500)); if (!q) break; for (const x of q) oi[x[0]] = x; }
     return;
   } console.log('期交所', e, '還沒有資料'); }
   throw new Error('期交所沒有回傳資料');

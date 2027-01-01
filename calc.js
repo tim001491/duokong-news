@@ -33,5 +33,9 @@ globalThis.futOi = (N, M, now) => {
   for (const [d, v, s, u] of N?.oi || []) if (!oi.some(r => r[0] === d)) { oi.push([d, v, null, null]); by[d] = [s, u]; }
   oi.sort((a, b) => a[0].localeCompare(b[0]));
   const from = oi[0]?.[0] || '', gap = (M?.px?.TAIEX || []).map(r => r[0]).filter(d => d > from && !oi.some(r => r[0] === d) && now >= d + 'T15:30').slice(-5);
-  return { oi, by, gap };
+  // 外資多單 [日期, 口數, 哪一家, 連結]：期交所有就用期交所的，沒有的日子用判讀時補的（data/news.json 的 long）
+  const long = (M?.oi || []).filter(r => r[4] != null).map(r => [r[0], r[4]]);
+  for (const r of N?.long || []) if (!long.some(x => x[0] === r[0])) long.push(r);
+  long.sort((a, b) => a[0].localeCompare(b[0]));
+  return { oi, by, gap, long };
 };

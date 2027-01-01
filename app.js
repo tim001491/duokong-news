@@ -133,13 +133,17 @@ $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}
 // 和 3 個、20 個交易日、3 個月的平均比。avg(資料, 數字寫法, 平均後面的單位, 差距後面的單位)；資料不夠長的那一行不寫
 const avg=(a,f,u,w)=>{const z=a.at(-1),q=n=>+f(n).replace(/,/g,''),from=new Date(Date.parse(z[0])-92*864e5).toISOString().slice(0,10),g=(l,b)=>{const m=b.reduce((s,r)=>s+r[1],0)/b.length,k=q(z[1])-q(m),t=f(Math.abs(k));return`${l}平均${f(m)}${u} ${+t.replace(/,/g,'')?(k>0?'高':'低')+'\u2060'+t+w:'一樣'}`};
   return[a.length>2&&g('3日',a.slice(-3)),a.length>19&&g('20日',a.slice(-20)),a.length>19&&Date.parse(z[0])-Date.parse(a[0][0])>84*864e5&&g('3個月',a.filter(r=>r[0]>=from))].filter(Boolean).join('\n')};
-// 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結, 連結下面再加的小字)
+// 市場關鍵數據：10 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結, 連結下面再加的小字)
 const T=[],tile=(l,v,c,g,x,y)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x).replaceAll('\n','<br>')}</small>`}${y?`<small>${E(y).replaceAll('\n','<br>')}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期交所沒有的日子，用 Claude 從新聞補的
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null},upTo=(a,d)=>(a||[]).filter(r=>r[1]&&r[0]<=d).at(-1);
   const pct=(l,s,f,x)=>{const z=p2(s);if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`${l} ${md(z[0][0])}`,f(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c,x?.(z[0]))}};
   const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]],avg(F.oi.map(r=>[r[0],o[1]<0?-r[1]:r[1]]),cm,'',''))} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
-  const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
+  const spot=(l,j)=>{const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][j])==Math.sign(e[j]);i--)k++;tile(`${l} ${md(e[0])}`,`${e[j]>0?'買':'賣'}超${cm(e[j])}億`,k>1?`連${k}天`:'',e[j])}};spot('外資現貨',1);
+  // 外資多單：只算買進的口數（淨空單＝空單－多單）。平均只用最近連續的交易日算，中間有缺就不算
+  const q=F.long.at(-1),q0=F.long.at(-2);if(q){const ds=(px.TAIEX||[]).map(r=>r[0]),pv=d=>ds[ds.indexOf(d)-1];let i=F.long.length-1;while(i>0&&F.long[i-1][0]==pv(F.long[i][0]))i--;
+    const c=q0?q[1]-q0[1]:0,net=F.oi.find(r=>r[0]==q[0]);tile(`外資期貨多單 ${md(q[0])}`,cm(q[1])+'口',c?(q0[0]==pv(q[0])?'':`比${md(q0[0])}`)+(c>0?'增':'減')+cm(c):'',1,q[2]&&[`數字來自${q[2]}`,q[3]],[net&&`空單${cm(q[1]-net[1])}口`,avg(F.long.slice(i),cm,'','')].filter(Boolean).join('\n'))}
+  spot('投信現貨',2);
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,avg(px.TAIEX,cm,'','')].filter(Boolean).join('\n')});
   const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色
   pct('台積電ADR','TSM',v=>v.toFixed(2),z=>{const t=upTo(px['2330'],z[0]),r=upTo(M.twd,z[0]);if(!t||!r)return;const k=(z[1]*r[1]/5/t[1]-1)*100;return`比台股${k<0?'便宜':'貴'}${Math.abs(k).toFixed(1)}%`}); // 1 股 ADR 是 5 股台積電
@@ -147,7 +151,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const w=(M.twd||[]).at(-1),w0=(M.twd||[]).at(-2);if(w&&w0){const c=w[1]-w0[1],a=Math.abs(c);tile(`台幣匯率 ${md(w[0])}`,w[1].toFixed(3),a<5e-4?'平盤':(c>0?'貶':'升')+(a>=.1?(a*10).toFixed(2)+'角':(a*100).toFixed(1)+'分'),a<5e-4?0:-c,'1美元換多少台幣')}
   const z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c,avg(px.US10Y,v=>v.toFixed(2),'%',''))}}
 $('mk').innerHTML=T.join('');$('mk').hidden=$('mkh').hidden=!T.length;$('mkt').textContent=M?`${tm(M.updated)} 更新`:'';
-const old=M&&Date.now()-Date.parse(M.updated)>4*864e5,er=(M?.err||[]).map(e=>e.split('：')[0]),fx=e=>/^(外資期貨|微台)/.test(e),lost=er.filter(e=>!fx(e)); // 外資期貨真的少了某一天才說；微台不在這 8 格裡，不用說
+const old=M&&Date.now()-Date.parse(M.updated)>4*864e5,er=(M?.err||[]).map(e=>e.split('：')[0]),fx=e=>/^(外資期貨|微台)/.test(e),lost=er.filter(e=>!fx(e)); // 外資期貨真的少了某一天才說；微台不在這 10 格裡，不用說
 $('upd').innerHTML=[old&&'<b class="u">市場關鍵數據超過4天沒有更新，自動抓資料可能停了。</b>',F.gap.length&&F.oi.length&&`${er.some(fx)?'期交所連不上，':''}外資期貨還停在${md(F.oi.at(-1)[0])}。`,lost.length&&`這次沒抓到：${E(lost.join('、'))}`].filter(Boolean).join(' ');$('upd').hidden=!$('upd').innerHTML;
 // 分頁
 const TB=['list','news','macro'],go=v=>{for(const k of TB){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>TB.includes(location.hash.slice(1))?location.hash.slice(1):'list';
