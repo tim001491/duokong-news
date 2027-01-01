@@ -15,7 +15,7 @@ $('tb').textContent=`更新到 ${md(t)}（${'日一二三四五六'[new Date(t.s
 $('ts').textContent=busy?'正在抓最新的…':miss?ago+'，沒抓到新的':ago;$('ts').className=!busy&&m>59?'late':'';
 $('td').innerHTML=[H&&'新聞 '+tm(H.updated),M&&'行情 '+tm(M.updated),H?.cAt&&'Claude評分 '+tm(H.cAt),N&&'追蹤表判讀 '+tm(N.judged)].filter(Boolean).map(s=>`<i>${E(s)}</i>`).join('　')};
 setInterval(clock,3e4);
-const ver=x=>x?.judged||x?.updated||'',top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
+const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
 const put=c=>{const n=c[0]!==now[0]||c[2]!==now[2];now=c;hold=null;$('fr').hidden=true;show(...c,n)}; // n：新聞清單有沒有變，沒變就不重畫
 const offer=b=>{const t=top3(),c=t.map((x,i)=>ver(b[i])>ver(x)?b[i]:x);if(!c[0]||c.every((x,i)=>x===t[i]))return;
@@ -30,6 +30,26 @@ const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
 if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);miss=0;$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
 else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
 Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
+// ---------- 請 Claude 現在評分 ----------
+// 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 30 秒看一次 GitHub 上有沒有新的分數。密碼和按的時間只記在這支手機
+const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent='打開 Claude 的定時工作';$('cm').append(' ',a)}};
+const cBusy=b=>{$('cb').disabled=b;$('cb').textContent=b?'Claude 評分中…':'請 Claude 現在評分'};
+const WAIT=12*6e4;let cT=0;
+async function cWatch(at){clearTimeout(cT);const H=await grab(RAW+'headlines.json?t='+Date.now(),15000);
+if(H?.cAt&&Date.parse(H.cAt)>at){mem.set('cAt',null);cBusy(false);cSay(`評好了，分數是${tm(H.cAt)}的。`);return offer([null,null,H])}
+if(Date.now()-at>WAIT){mem.set('cAt',null);cBusy(false);return cSay('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1)}
+cT=setTimeout(cWatch,3e4,at)}
+const cWait=at=>{cBusy(true);$('cf').hidden=true;cSay('已經請 Claude 評分，通常3到5分鐘，最久約10分鐘。好了會自動換上，可以先關掉網頁。');cT=setTimeout(cWatch,Math.max(1e3,at+9e4-Date.now()),at)};
+async function cGo(pin){cBusy(true);cSay('正在叫 Claude…');const at=Date.now();
+const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),signal:AbortSignal.timeout(15000)}).then(async r=>r.status===429?'many':(await r.json()).code).catch(()=>'net');
+if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
+cBusy(false);
+if(r==='pin'||r==='wrong'){mem.set('cPin',null);$('cf').hidden=false;cSay(r==='wrong'?'密碼不對，再試一次。':'第一次用要輸入密碼，之後這支手機會記住。');return $('cp').focus()}
+cSay({setup:'按鈕還沒設定好。先用這個：點「多空新聞評分（中午到晚上）」，再按立即執行（Run now）。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',!['limit','many','net'].includes(r))}
+$('cb').onclick=()=>cGo(mem.get('cPin')||'');
+$('cf').onsubmit=e=>{e.preventDefault();const p=$('cp').value.trim();if(p)cGo(p)};
+{const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
 // 回最上面：往下滑超過一個螢幕才出現。有還沒換上的新新聞，就順便換上
 const upShow=()=>{$('up').hidden=scrollY<innerHeight};addEventListener('scroll',upShow,{passive:true});upShow();
 $('up').onclick=()=>{if(hold)put(hold);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};

@@ -69,6 +69,12 @@ GitHub 的定時很晚才跑時，剛出來的新聞會一直掛著「估」。�
 
 重新訓練的方法和材料在 `auto-update-test` 分支的 `train/`。
 
+### 網頁上的「請 Claude 現在評分」按鈕
+
+按了之後，`netlify/functions/score.mjs` 會叫醒定時工作「多空新聞評分（中午到晚上）」，做的事跟定時的一樣，也用方案的用量。網站是公開的，所以要密碼；密碼記在按的那支手機裡。
+
+Netlify 的環境變數要有兩個，都不能寫進這個專案：`SCORE_TOKEN`（在 claude.ai/code/routines 那個工作的編輯畫面加 API 觸發，按產生權杖，只會顯示一次）和 `SCORE_PIN`（自己取，至少 8 個字）。設好要重新部署一次才生效。沒設定時，按鈕會給定時工作的連結，到那裡按立即執行也可以。
+
 ## 追蹤表怎麼判讀
 
 Claude 的定時工作（週一到週五 16:37，在使用者的 Claude 帳號裡，用的是方案的用量）執行 `scripts/judge.mjs`：先請 GitHub 抓最新資料，沒開盤的日子就結束；有開盤就列出行情、指標、200 條消息和新標題，照 `CLAUDE.md` 重看一遍，檢查過格式再存回 GitHub。排在這個時間，是因為外資期貨、三大法人和台灣的官方指標都已經公布。
@@ -91,7 +97,7 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 - `scripts/news.mjs`：新聞來源、篩選、分組、主題、翻譯檢查；`scripts/macro.mjs`：經濟指標
 - `scripts/score.mjs`、`scripts/weights.mjs`：新聞分數；`scripts/claude-score.mjs`：Claude 定時評分；`scripts/ai-score.mjs`、`.github/workflows/score.yml`：用模型評分
 - `scripts/market.mjs`：行情的網址、讀法、缺什麼補什麼
-- `netlify/functions/`：打開網頁時當場抓新聞、行情；`netlify.toml`：Netlify 設定和安全設定
+- `netlify/functions/`：打開網頁時當場抓新聞、行情，`score.mjs` 是評分按鈕；`netlify.toml`：Netlify 設定和安全設定
 - `scripts/update.mjs`：抓行情、新聞和經濟指標（`MODE=auto` 自己判斷要不要抓行情）；`.github/workflows/update.yml`：定時執行
 - `scripts/judge.mjs`：判讀追蹤表用的，抓最新資料、列清單、存回 GitHub；裡面會用到 `scripts/brief.mjs`（整理清單）和 `scripts/apply.mjs`（檢查格式、寫入）
 
