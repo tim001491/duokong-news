@@ -85,7 +85,8 @@ if (FULL) {
 const monthsFrom = d => { const a = []; for (let m = d.slice(0, 7); m <= today.slice(0, 7); m = addDay(m + '-28', 5).slice(0, 7)) a.push(m); return a; };
 const months = monthsFrom(first), far = addDay(today, -98), monthsIdx = monthsFrom(far < first ? far : first); // 大盤要算 3 個月平均，多抓一點
 const wantMonth = (s, m) => m === today.slice(0, 7) || (m === addDay(today, -7).slice(0, 7)) || !Object.keys(px[s] || {}).some(d => d.startsWith(m));
-await step('加權指數', async () => { for (const m of monthsIdx.filter(m => wantMonth('TAIEX', m))) for (const [d, c, t] of READ.twIndex(await pull('twIndex', m, 3500))) { put('TAIEX', d, c); turn[d] = [d, t]; } });
+const noTurn = m => Object.keys(px.TAIEX || {}).some(d => d.startsWith(m) && d >= addDay(today, -93) && !turn[d]); // 成交金額也要夠算 3 個月平均
+await step('加權指數', async () => { for (const m of monthsIdx.filter(m => wantMonth('TAIEX', m) || noTurn(m))) for (const [d, c, t] of READ.twIndex(await pull('twIndex', m, 3500))) { put('TAIEX', d, c); turn[d] = [d, t]; } });
 await step('櫃買指數', async () => { for (const m of months.filter(m => wantMonth('TPEX', m))) for (const [d, c] of READ.otcIndex(await pull('otcIndex', m, 2500))) put('TPEX', d, c); });
 
 // ---------- 個股收盤：每個交易日抓一次全市場，只留追蹤的 ----------
@@ -163,7 +164,7 @@ let eco = null; try { eco = await macro({ get, old: read(F.macro, {}), log: cons
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
-const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi, 70), margin: rows(margin, 70), twd: rows(twd), tmf };
+const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn, 70), inst: rows(inst), oi: rows(oi, 70), margin: rows(margin, 70), twd: rows(twd), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));

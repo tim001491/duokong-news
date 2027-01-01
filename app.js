@@ -144,7 +144,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const two=[['油價','WTI',v=>v.toFixed(2),'每桶美元'],['金價','GOLD',cm,'每盎司美元']].map(([l,s,f,u])=>{const z=p2(s);if(!z)return'';const c=(z[0][1]/z[1][1]-1)*100,k=c>0?'u':c<0?'d':'';return`<span><small>${l} ${md(z[0][0])}</small><b class="${k}">${f(z[0][1])}</b><b class="${k}">${ar(c)+f(Math.abs(z[0][1]-z[1][1]))}</b><b class="${k}">${Math.abs(c).toFixed(2)}%</b><small>${u}</small></span>`}).join('');
   if(two)T.push(`<div class="two">${two}</div>`);
   pct('那斯達克','IXIC',cm);
-  pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,avg(px.TAIEX,cm,'','')].filter(Boolean).join('\n')});
+  pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,t&&avg(M.turn,cm,'','億')].filter(Boolean).join('\n')});
   const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色
   pct('台積電ADR','TSM',v=>v.toFixed(2),z=>{const t=upTo(px['2330'],z[0]),r=upTo(M.twd,z[0]);if(!t||!r)return;const k=(z[1]*r[1]/5/t[1]-1)*100;return`比台股${k<0?'便宜':'貴'}${Math.abs(k).toFixed(1)}%`}); // 1 股 ADR 是 5 股台積電
   pct('費半','SOX',cm);

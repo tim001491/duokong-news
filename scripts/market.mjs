@@ -130,7 +130,7 @@ export async function quick({ get, old, now = Date.now(), batch = 12, log = () =
   }));
   for (const [s, x] of Object.entries(spare)) if (!M.px[s].some(r => r[0] === x[0])) { add(M.px[s], x); err.delete('上櫃收盤'); }
   for (const k of Object.keys(M.px)) M.px[k] = M.px[k].slice(-90);
-  for (const k of ['turn', 'inst', 'oi', 'twd']) M[k] = (M[k] || []).slice(k === 'oi' ? -70 : -30);
+  for (const k of ['turn', 'inst', 'oi', 'twd']) M[k] = (M[k] || []).slice(k === 'oi' || k === 'turn' ? -70 : -30);
   const changed = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf, M.twd]) !== seen;
   log(`要補 ${n} 項${changed ? '，有新的' : '，沒有新的'}${err.size ? '；沒抓到：' + [...err].join('、') : ''}`);
   return { M: changed ? M : null, n, err: [...err] };
