@@ -13,7 +13,7 @@ const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort
 const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
 $('ts').textContent=ago+(miss?'，沒抓到新的':'');$('ts').hidden=busy||m<60; // 資料超過一小時沒更新才出現
 // 第三欄是固定更新時間。市場關鍵數據照 update.mjs 的 SLOT；評分和判讀照 Claude 的定時工作，改時間要一起改
-$('td').innerHTML=[H&&['最新新聞',H.updated,'打開網頁就更新'],M&&['市場關鍵數據',M.updated,'平日約 6:10、14:30、15:20、21:20'],H?.cAt&&['Claude評分',H.cAt,'平日 8:20、11:50、15:50、21:50'],N&&['重大消息追蹤判讀',N.judged,'平日 7:50、16:40']].filter(Boolean).map(([a,b,c])=>`<span>${a}<b>${E(tm(b))}</b><small>${c.replace(/[^、 ]+(、|$)/g,'<i>$&</i>')}</small></span>`).join('')};
+$('td').innerHTML=[H&&['最新新聞',H.updated,'打開網頁就更新'],M&&['市場關鍵數據',M.updated,'平日約 6:10、14:30、15:20、21:20'],H?.cAt&&['Claude評分',H.cAt,'平日 8:20、11:50、15:50、21:50'],N&&['重大消息追蹤判讀',N.judged,'平日 7:50、16:40\n週六 8:30、週日 20:30']].filter(Boolean).map(([a,b,c])=>`<span>${a}<b>${E(tm(b))}</b><small>${c.split('\n').map(l=>l.replace(/[^、 ]+(、|$)/g,'<i>$&</i>')).join('<br>')}</small></span>`).join('')};
 setInterval(clock,3e4);
 const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));

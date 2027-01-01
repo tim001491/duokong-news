@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div class="top"><div class="w"><h1>多空消息追蹤表</h1><p id="td">讀取更新時間…</p><p id="ts" hidden></p></div></div>
-<section id="he" aria-labelledby="hh"><div class="stage"><div class="w"><div class="tg"><b id="hh">重大消息追蹤</b><span>平日 7:50、16:40 更新</span></div>
+<section id="he" aria-labelledby="hh"><div class="stage"><div class="w"><div class="tg"><b id="hh">重大消息追蹤</b><span>平日 7:50、16:40 更新<br>週六 8:30、週日 20:30</span></div>
 <div class="vd"><p id="hl">資料讀取中…</p><b id="hs"></b></div>
 <div class="scale" id="sc3"><canvas id="cv" role="img" aria-label="牛熊對推"></canvas><p class="pan" id="pl"></p><p class="pan" id="pr"></p><div id="pb"></div></div>
 <div id="pk" aria-live="polite"></div></div></div>
@@ -23,7 +23,7 @@
 <section id="v-news" role="tabpanel" aria-labelledby="t-news" hidden><div class="w"><div class="g" id="nt" hidden></div><div class="g" id="ny" hidden></div><div class="g"><select id="nk" aria-label="來源"></select><input id="nq" type="search" placeholder="搜尋，例如 美光" aria-label="搜尋新聞"></div><p class="mut" id="lv" aria-live="polite"></p><p class="mut" id="nh"></p><div id="nl"></div><button class="more" id="nmore">再看40則</button><p class="mut" id="ns" style="padding:4px 0 8px"></p></div><button id="fr" hidden>有新的新聞，按這裡更新</button></section>
 <section id="v-macro" role="tabpanel" aria-labelledby="t-macro" hidden><div class="w"><div class="g" id="mc"></div><p class="mut" id="mh"></p><div id="ml"></div><p class="mut" id="mn" style="padding:10px 0 8px"></p></div></section>
 
-<div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力由Claude判讀，平日早上7:50和下午4:40各重看一次，要幾分鐘才會換上。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。標出來以後，下一個交易日下午判讀時會更新或拿掉，休市日不會。</p><p><b>最新新聞的分數：</b>只看標題評的，沒看內文。Claude週一到週五大約8:20、11:50、15:50、21:50各評一次。中間新出來的標「未評」，不算分，想看就按「請 Claude 現在評分」。有些會先由AI模型評；跟Claude判過的984則比，3分以上的大消息，AI模型95%方向一樣、沒有相反。跟重大消息追蹤的分數分開算。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、中央銀行、Yahoo Finance，以及各則附上的新聞連結。期交所連不上的日子，外資期貨先用新聞報的數字，那一格會附連結。這不是投資建議。</p></div>
+<div class="w nt mut"><p><b>狀態：</b>「已反映」是價格已經動過，暫時沒有後續。「持續中」是價格動了，但事情還沒完。「還沒反映」是事件未到，或價格還沒動。狀態和1到5分的影響力由Claude判讀，平日早上7:50和下午4:40、週六早上8:30、週日晚上8:30各重看一次，要幾分鐘才會換上。</p><p><b>自動算的漲跌：</b>從消息出來前的收盤，算到最新收盤，沒有還原除權息。價格同時受很多消息影響，不能全算在同一條頭上。</p><p><b>要重看：</b>指數走了3%、個股走了5%以上，而且和目前的狀態不合，或是等待的日期已經到了。標出來以後，下一個交易日下午判讀時會更新或拿掉，休市日不會。</p><p><b>最新新聞的分數：</b>只看標題評的，沒看內文。Claude週一到週五大約8:20、11:50、15:50、21:50各評一次。中間新出來的標「未評」，不算分，想看就按「請 Claude 現在評分」。有些會先由AI模型評；跟Claude判過的984則比，3分以上的大消息，AI模型95%方向一樣、沒有相反。跟重大消息追蹤的分數分開算。</p><p>標「傳」的是還沒經公司證實的報導。資料來源：證交所、櫃買中心、期交所、中央銀行、Yahoo Finance，以及各則附上的新聞連結。期交所連不上的日子，外資期貨先用新聞報的數字，那一格會附連結。這不是投資建議。</p></div>
 <button id="up" hidden><span aria-hidden="true">↑</span>最上面</button>
 <script src="calc.js"></script>
 <script src="app.js"></script>

@@ -1,7 +1,7 @@
 // 判讀追蹤表（早上開盤前一次、收盤後一次）：抓最新資料、列出清單；把 Claude 的判讀檢查過再存回 GitHub。規則寫在 CLAUDE.md
 //   node scripts/judge.mjs start           請 GitHub 更新，等它跑完，印出判讀用的清單（當天沒開盤或已經判讀過，就說一聲結束）
-//   node scripts/judge.mjs start --am      早上開盤前用：看昨晚美股、夜盤和新消息（今天判讀過，或一天內判讀過又沒有新的收盤價，就說一聲結束）
-//   node scripts/judge.mjs start --any     不管有沒有收盤、判讀過，都照樣列（使用者要求隨時重看時用）
+//   node scripts/judge.mjs start --am      早上開盤前用：看昨晚美股、夜盤和新消息（今天判讀過，或一天內判讀過又沒有新的收盤價，就說一聲結束；週一一定會看）
+//   node scripts/judge.mjs start --any     不管有沒有收盤、判讀過，都照樣列（週六、週日的定時判讀，和使用者要求隨時重看時用）
 //   node scripts/judge.mjs save 變更檔      檢查、寫進 data/news.json、存回 GitHub，印出總分
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -33,7 +33,8 @@ if (cmd === 'start') {
   if (am) { // 上次判讀之後，美股或台股有沒有新的收盤價。美股某天的收盤，是台灣隔天清晨 5 點
     const us = last(D.M.px.SPX), usAt = us && new Date(Date.parse(us + 'T05:00:00Z') + 864e5).toISOString().slice(0, 16), j = D.N.judged;
     if (D.M.updated < today + 'T06:10') console.log('⚠ 行情還是舊的，昨晚美股和夜盤可能還沒進來');
-    else if (usAt <= j && close + 'T13:30' <= j && t0 - Date.parse(j) < 864e5) { console.log(`上次判讀（${md(j)} ${j.slice(11, 16)}）之後，台股和美股都沒有新的收盤價，不用判讀，到這裡就好`); process.exit(0); }
+    else if (usAt <= j && close + 'T13:30' <= j && t0 - Date.parse(j) < 864e5 && new Date(today).getUTCDay() !== 1) { // 週一不跳過：週日晚上判讀過，還是要看過一夜的新消息
+      console.log(`上次判讀（${md(j)} ${j.slice(11, 16)}）之後，台股和美股都沒有新的收盤價，不用判讀，到這裡就好`); process.exit(0); }
     console.log(`早上開盤前判讀：美股最近收盤 ${md(us)}，台股最近收盤 ${md(close)}`);
   }
   git('reset', '-q', '--hard', 'origin/main');
