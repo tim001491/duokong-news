@@ -130,7 +130,7 @@ const HS=(H?.items||[]).filter(x=>x.v!=null),add=L=>{const o={u:0,d:0,nu:0,nd:0,
 const s100=add(HS.slice(0,100)),pre=add(HS.slice(100,200));
 $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}則新聞標題</small><div class="nt2"><b>${s100.w}</b>${net(s100.s,Math.abs(s100.s)<=8)}</div>${split(s100.u,s100.d,s100.nu,s100.nd,'則')}<p class="mut">從${md(HS[s100.n-1].at)} ${HS[s100.n-1].at.slice(11,16)}開始。${pre.n>49?`再往前${pre.n}則是${sg(pre.s)}分。`:''}${s100.j?`Claude只看標題評的，可能有錯。`:'分數是AI模型看標題評的，會有錯。'}${H.items.length>HS.length?`<br>還有${H.items.length-HS.length}則沒評分，沒算進去。要評就按下面的按鈕。`:''}</p>`;
 // 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結)
-const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x)}</small>`}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
+const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x).replace('\n','<br>')}</small>`}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期交所沒有的日子，用 Claude 從新聞補的
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null},upTo=(a,d)=>(a||[]).filter(r=>r[1]&&r[0]<=d).at(-1);
   const pct=(l,s,f,x)=>{const z=p2(s);if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`${l} ${md(z[0][0])}`,f(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c,x?.(z[0]))}};
@@ -141,7 +141,9 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   pct('台積電ADR','TSM',v=>v.toFixed(2),z=>{const t=upTo(px['2330'],z[0]),r=upTo(M.twd,z[0]);if(!t||!r)return;const k=(z[1]*r[1]/5/t[1]-1)*100;return`比台股${k<0?'便宜':'貴'}${Math.abs(k).toFixed(1)}%`}); // 1 股 ADR 是 5 股台積電
   pct('費半','SOX',cm);
   const w=(M.twd||[]).at(-1),w0=(M.twd||[]).at(-2);if(w&&w0){const c=w[1]-w0[1],a=Math.abs(c);tile(`台幣匯率 ${md(w[0])}`,w[1].toFixed(3),a<5e-4?'平盤':(c>0?'貶':'升')+(a>=.1?(a*10).toFixed(2)+'角':(a*100).toFixed(1)+'分'),a<5e-4?0:-c,'1美元換多少台幣')}
-  const z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
+  const z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c,(()=>{ // 和近20個交易日、近三個月的平均比，差距是百分點
+    const a=px.US10Y,v=z[0][1],from=new Date(Date.parse(z[0][0])-92*864e5).toISOString().slice(0,10),f=(l,b)=>{const m=Math.round(b.reduce((s,r)=>s+r[1],0)/b.length*100)/100,k=v-m;return`${l}平均${m.toFixed(2)}% ${Math.abs(k)<.005?'一樣':(k>0?'高':'低')+'\u2060'+Math.abs(k).toFixed(2)}`};
+    return a.length<20?'':f('20日',a.slice(-20))+'\n'+f('3個月',a.filter(r=>r[0]>=from))})())}}
 $('mk').innerHTML=T.join('');$('mk').hidden=$('mkh').hidden=!T.length;$('mkt').textContent=M?`${tm(M.updated)} 更新`:'';
 const old=M&&Date.now()-Date.parse(M.updated)>4*864e5,er=(M?.err||[]).map(e=>e.split('：')[0]),fx=e=>/^(外資期貨|微台)/.test(e),lost=er.filter(e=>!fx(e)); // 外資期貨真的少了某一天才說；微台不在這 8 格裡，不用說
 $('upd').innerHTML=[old&&'<b class="u">市場關鍵數據超過4天沒有更新，自動抓資料可能停了。</b>',F.gap.length&&F.oi.length&&`${er.some(fx)?'期交所連不上，':''}外資期貨還停在${md(F.oi.at(-1)[0])}。`,lost.length&&`這次沒抓到：${E(lost.join('、'))}`].filter(Boolean).join(' ');$('upd').hidden=!$('upd').innerHTML;
