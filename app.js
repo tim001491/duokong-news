@@ -129,9 +129,9 @@ for(const x of H?.items||[])if(x.e)delete x.v;
 const HS=(H?.items||[]).filter(x=>x.v!=null),add=L=>{const o={u:0,d:0,nu:0,nd:0,n:L.length};for(const x of L)x.v>0?(o.u+=x.v,o.nu++):x.v<0&&(o.d-=x.v,o.nd++);o.s=o.u-o.d;o.j=L.filter(x=>x.j).length;o.w=Math.abs(o.s)<=8?'多空差不多':o.s>0?'偏多':'偏空';return o}; // 總分平均會差8分左右，差距這麼小就不說偏哪邊
 const s100=add(HS.slice(0,100)),pre=add(HS.slice(100,200));
 $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}則新聞標題</small><div class="nt2"><b>${s100.w}</b>${net(s100.s,Math.abs(s100.s)<=8)}</div>${split(s100.u,s100.d,s100.nu,s100.nd,'則')}<p class="mut">從${md(HS[s100.n-1].at)} ${HS[s100.n-1].at.slice(11,16)}開始。${pre.n>49?`再往前${pre.n}則是${sg(pre.s)}分。`:''}${s100.j?`Claude只看標題評的，可能有錯。`:'分數是AI模型看標題評的，會有錯。'}${H.items.length>HS.length?`<br>還有${H.items.length-HS.length}則沒評分，沒算進去。要評就按下面的按鈕。`:''}</p>`;
-// 和 20 個交易日、3 個月的平均比。avg(資料, 數字寫法, 平均後面的單位, 差距後面的單位)；資料不夠長的那一行不寫
+// 和 3 個、20 個交易日、3 個月的平均比。avg(資料, 數字寫法, 平均後面的單位, 差距後面的單位)；資料不夠長的那一行不寫
 const avg=(a,f,u,w)=>{const z=a.at(-1),q=n=>+f(n).replace(/,/g,''),from=new Date(Date.parse(z[0])-92*864e5).toISOString().slice(0,10),g=(l,b)=>{const m=b.reduce((s,r)=>s+r[1],0)/b.length,k=q(z[1])-q(m),t=f(Math.abs(k));return`${l}平均${f(m)}${u} ${+t.replace(/,/g,'')?(k>0?'高':'低')+'\u2060'+t+w:'一樣'}`};
-  return[a.length>19&&g('20日',a.slice(-20)),a.length>19&&Date.parse(z[0])-Date.parse(a[0][0])>84*864e5&&g('3個月',a.filter(r=>r[0]>=from))].filter(Boolean).join('\n')};
+  return[a.length>2&&g('3日',a.slice(-3)),a.length>19&&g('20日',a.slice(-20)),a.length>19&&Date.parse(z[0])-Date.parse(a[0][0])>84*864e5&&g('3個月',a.filter(r=>r[0]>=from))].filter(Boolean).join('\n')};
 // 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結)
 const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x).replaceAll('\n','<br>')}</small>`}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期交所沒有的日子，用 Claude 從新聞補的
