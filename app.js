@@ -102,7 +102,7 @@ const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
 // 左紅右綠一整條，長度照分數比；net：右邊的相減分數，紅是偏多、綠是偏空
 const split=(u,d,nu,nd,q)=>`<div class="sp"><div class="b up" style="flex-grow:${u}">利多 ${u}分・${nu}${q}</div><div class="b dn" style="flex-grow:${d}">利空 ${d}分・${nd}${q}</div></div>`,net=(v,flat)=>`<b class="${flat||!v?'':v>0?'u':'d'}">${sg(v)}<i>分</i></b>`;
 $('hl').innerHTML=`<small>還沒反映的大消息</small><span>${un==bn?'多空一樣重':bn>un?'利空比利多重':'利多比利空重'}</span>`;$('hs').innerHTML=`${sg(un-bn)}<i>分</i>`;$('he').className='he'+(un==bn?'':bn>un?' dn':' up');
-$('ht').textContent=`${tm(N.judged)} 判讀`;$('sh').textContent=`這${D.length}條大消息，分成三種：`;$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
+$('ht').textContent=`${tm(N.judged)} 判讀更新`;$('sh').textContent=`這${D.length}條大消息，分成三種：`;$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
 $('sub').textContent=`200條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）`.replace('200',D.length);
 $('st').innerHTML=['N','O','R'].map(k=>`<div><div class="nt2"><b>${K[k]}</b>${net(sum('u',k)-sum('d',k))}</div>${split(sum('u',k),sum('d',k),num('u',k),num('d',k),'條')}</div>`).join('');
 // 最新新聞的分數：固定看評過的最新100則，免得有時新聞多、有時少，分數忽高忽低
