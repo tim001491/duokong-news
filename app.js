@@ -140,7 +140,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]])} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return t&&`成交${cm(t[1])}億`});
-  const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,['散戶借錢買股的總額',avg(M.margin,cm,'','億')].filter(Boolean).join('\n'))} // 增加不一定是好或壞，不上色
+  const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色
   pct('台積電ADR','TSM',v=>v.toFixed(2),z=>{const t=upTo(px['2330'],z[0]),r=upTo(M.twd,z[0]);if(!t||!r)return;const k=(z[1]*r[1]/5/t[1]-1)*100;return`比台股${k<0?'便宜':'貴'}${Math.abs(k).toFixed(1)}%`}); // 1 股 ADR 是 5 股台積電
   pct('費半','SOX',cm);
   const w=(M.twd||[]).at(-1),w0=(M.twd||[]).at(-2);if(w&&w0){const c=w[1]-w0[1],a=Math.abs(c);tile(`台幣匯率 ${md(w[0])}`,w[1].toFixed(3),a<5e-4?'平盤':(c>0?'貶':'升')+(a>=.1?(a*10).toFixed(2)+'角':(a*100).toFixed(1)+'分'),a<5e-4?0:-c,'1美元換多少台幣')}
