@@ -11,9 +11,8 @@ let now=[null,null,null],hold=null,last=0,busy=0,miss=0;
 // 最上面那條：這個網頁更新到幾點。先寫存著的時間，當場抓完就換成新的；超過1小時沒有更新，用黃底提醒
 const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort().at(-1);if(!t)return;
 const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
-$('tb').textContent=`更新到 ${md(t)}（${'日一二三四五六'[new Date(t.slice(0,10)+'T00:00:00Z').getUTCDay()]}）${t.slice(11,16)}`;
-$('ts').textContent=busy?'正在抓最新的…':miss?ago+'，沒抓到新的':ago;$('ts').className=!busy&&m>59?'late':'';
-$('td').innerHTML=[H&&'新聞 '+tm(H.updated),M&&'股價籌碼 '+tm(M.updated),H?.cAt&&'Claude評分 '+tm(H.cAt),N&&'追蹤表判讀 '+tm(N.judged)].filter(Boolean).map(s=>`<i>${E(s)}</i>`).join('')};
+$('ts').textContent=ago+(miss?'，沒抓到新的':'');$('ts').hidden=busy||m<60; // 資料超過一小時沒更新才出現
+$('td').innerHTML=[H&&['最新新聞',H.updated],M&&['股價籌碼',M.updated],H?.cAt&&['Claude評分',H.cAt],N&&['重大消息追蹤表判讀',N.judged]].filter(Boolean).map(([a,b])=>`<span>${a}<b>${E(tm(b))}</b></span>`).join('')};
 setInterval(clock,3e4);
 const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
@@ -30,13 +29,13 @@ const L=await live;await site;const H=top3()[2],n=(H?.items||[]).length;
 if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k=new Set(links(H)),c=L.items.filter(x=>[x,...(x.m||[])].some(y=>!k.has(y.u))).length;offer([null,null,L]);miss=0;$('lv').textContent=`${L.updated.slice(11,16)}當場抓過，${c?`多了${c}則新的`:'沒有新的'}。`}
 else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
 Promise.all([refresh(),site]).then(()=>{if(!now[0])$('hl').textContent='資料讀不到，請重新整理。'});
-// ---------- 3D 天平 ----------
-// 一顆球是一條大消息，越大影響力越大。程式在 scale.js（原始碼是 scripts/scale3d.js）。先把數字畫好，有空才去載
+// ---------- 牛熊動畫 ----------
+// 紅牛是利多、綠熊是利空，停在兩邊分數的比例。程式在 scene.js（原始碼是 scripts/scene3d.js）。先把數字畫好，有空才去載
 // 手機不支援 3D、開了省流量、或載不到，就改放長條圖（no3），其他功能一樣
-let S3=null,sk='N',sig='',weigh=()=>{},picked=()=>{}; // sk：現在秤哪一種；weigh、picked 在 show 裡換成有資料的
-const no3=e=>{if(e)console.warn('3D 天平開不了：'+e.message);S3=null;$('sc3').classList.add('no3')};
-const start3=()=>{if(S3||navigator.connection?.saveData)return S3||no3();import('./scale.js').then(m=>{const q=matchMedia('(prefers-color-scheme:dark)'),dark=()=>({dark:true,light:false})[document.documentElement.dataset.theme]??q.matches;
-S3=m.mount($('cv'),{dark:dark(),reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,onPick:x=>picked(x)});q.onchange=()=>S3?.theme(dark());weigh()}).catch(no3)};
+let S3=null,sk='N',sig='',weigh=()=>{},picked=()=>{}; // sk：現在看哪一種；weigh、picked 在 show 裡換成有資料的
+const no3=e=>{if(e)console.warn('3D 開不了：'+e.message);S3=null;$('sc3').classList.add('no3')};
+const start3=()=>{if(S3||navigator.connection?.saveData)return S3||no3();import('./scene.js').then(m=>{const q=matchMedia('(prefers-color-scheme:dark)'),dark=()=>({dark:true,light:false})[document.documentElement.dataset.theme]??q.matches;
+S3=m.bullbear($('cv'),{dark:dark(),reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,onPick:x=>picked(x)});q.onchange=()=>S3?.theme(dark());weigh()}).catch(no3)};
 site.then(()=>(window.requestIdleCallback||setTimeout)(start3));
 // ---------- 請 Claude 現在評分 ----------
 // 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 10 到 15 秒看一次 GitHub 上進行到哪裡。按的時間記在這支手機
@@ -110,18 +109,18 @@ const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
 // 左紅右綠一整條，長度照分數比；net：右邊的相減分數，紅是偏多、綠是偏空
 const split=(u,d,nu,nd,q)=>`<div class="sp"><div class="b up" style="flex-grow:${u}">利多 ${u}分・${nu}${q}</div><div class="b dn" style="flex-grow:${d}">利空 ${d}分・${nd}${q}</div></div>`,net=(v,flat)=>`<b class="${flat||!v?'':v>0?'u':'d'}">${sg(v)}<i>分</i></b>`;
 $('ht').textContent=`${tm(N.judged)} 判讀更新`;$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
-$('sub').textContent=`${D.length}條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）。`;$('sub').insertAdjacentHTML('beforeend','<span class="mut">按上面三格，天平會換成那一種。</span>');
+$('sub').textContent=`${D.length}條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）。`;$('sub').insertAdjacentHTML('beforeend','<span class="mut">按上面三格，牛熊會換成那一種。</span>');
 $('st').innerHTML=['N','O','R'].map(k=>{const u=sum('u',k),d=sum('d',k);return `<button data-k="${k}"><span>${K[k]}</span>${net(u-d)}<i class="mini"><i style="flex-grow:${u}"></i><i style="flex-grow:${d}"></i></i></button>`}).join('');
-// 選哪一種，標題、底色、數字和天平就一起換。cap：六盤裡最重的那盤，用來決定球的大小
-const cap=Math.max(...['N','O','R'].flatMap(k=>[sum('u',k),sum('d',k)])),balls=s=>D.filter(x=>x.side==s&&x.status==sk).map(x=>({id:x.id,w:x.impact}));
+// 選哪一種，標題、底色、數字和牛熊就一起換。top：點牛或熊時，輪流出現那邊影響最大的幾條
+const g=Object.fromEntries(['N','O','R'].map(k=>{const T=s=>D.filter(x=>x.side==s&&x.status==k).sort((a,b)=>b.impact-a.impact||(b.date||'').localeCompare(a.date||'')).slice(0,6);return[k,{u:sum('u',k),d:sum('d',k),top:{u:T('u'),d:T('d')}}]}));
 weigh=k=>{if(k)sk=k;const u=sum('u',sk),d=sum('d',sk),nu=num('u',sk),nd=num('d',sk),say=u==d?'多空一樣重':d>u?'利空比利多重':'利多比利空重';
 $('he').className=u==d?'':d>u?'dn':'up';$('hl').innerHTML=`<small>${K[sk]}的大消息</small><span>${say}</span>`;$('hs').innerHTML=`${sg(u-d)}<i>分</i>`;
-$('pl').innerHTML=`利多 ${nu}條<b>${u}<i>分</i></b>`;$('pr').innerHTML=`利空 ${nd}條<b>${d}<i>分</i></b>`;$('pb').innerHTML=split(u,d,nu,nd,'條');$('cv').setAttribute('aria-label',`天平，${K[sk]}的大消息：利多${nu}條${u}分，利空${nd}條${d}分，${say}`);
+$('pl').innerHTML=`利多 ${nu}條<b>${u}<i>分</i></b>`;$('pr').innerHTML=`利空 ${nd}條<b>${d}<i>分</i></b>`;$('pb').innerHTML=split(u,d,nu,nd,'條');$('cv').setAttribute('aria-label',`牛熊對推，${K[sk]}的大消息：利多${nu}條${u}分，利空${nd}條${d}分，${say}`);
 for(const b of $('st').children)b.setAttribute('aria-pressed',b.dataset.k==sk);
-const s={u:balls('u'),d:balls('d')},j=sk+JSON.stringify([s,cap]);if(j!==sig||k){picked(null);if(S3){sig=j;S3.show(s,cap)}}};
+const j=sk+JSON.stringify(g);if(j!==sig||k){picked(null);if(S3){const first=!sig;sig=j;S3.show({k:sk,g},first)}}};
 $('st').onclick=e=>{const b=e.target.closest('button');if(b)weigh(b.dataset.k)};
-// 點到一顆球：下面寫出是哪條消息，再點就跳到清單裡那一條
-picked=x=>{const o=x&&D.find(y=>y.id==x.id);$('pk').innerHTML=o?`<button class="${o.side=='u'?'up':'dn'}"><span class="n s${o.impact}">${o.side=='u'?'+':'−'}${o.impact}</span><span>${E(o.title)}</span><u>看說明</u></button>`:'一顆球是一條消息，越大影響力越大。點一顆看是什麼消息，左右滑可以轉。';
+// 點到牛或熊：下面寫出是哪條消息，再點就跳到清單裡那一條
+picked=x=>{const o=x&&D.find(y=>y.id==x.id);$('pk').innerHTML=o?`<button class="${o.side=='u'?'up':'dn'}"><span class="n s${o.impact}">${o.side=='u'?'+':'−'}${o.impact}</span><span>${E(o.title)}</span><u>看說明</u></button>`:'紅綠地墊是兩邊分數的比例，白線是正中間。<br>點牛或熊看大消息，左右滑可以轉。';
 if(o)$('pk').firstChild.onclick=()=>{Object.assign(f,{s:'',k:o.status,c:'',q:''});$('q').value=$('cat').value='';lim=200;draw();history.replaceState(null,'','#list');go('list');const a=$('n-'+o.id);a?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});a?.classList.add('hit');setTimeout(()=>a?.classList.remove('hit'),2400)}};
 if(!$('pk').textContent)picked(null);weigh();
 // 最新新聞的分數：固定看評過的最新100則，免得有時新聞多、有時少，分數忽高忽低
@@ -169,7 +168,7 @@ $('nt').hidden=!HI.some(x=>x.p);$('nt').innerHTML=[['','全部'],['M','總經'],
 const src=x=>E(x.s)+(x.k=='en'||x.k=='tr'?'・英文':''),ttl=x=>`<a href="${link(x.u)}" target="_blank" rel="noopener">${E(x.z||x.t)}${x.z&&x.k!='of'?`<span class="o" lang="en">${E(x.t)}</span>`:''}</a>`;
 const drawN=()=>{for(const b of $('nt').children)b.setAttribute('aria-pressed',b.dataset.v==nt);for(const b of $('ny').children)b.setAttribute('aria-pressed',b.dataset.v==nv);
 const L=HI.filter(x=>NK[nf](x)&&NV[nv](x)&&(!nt||(x.p||'').includes(nt))&&(!nq||[x,...(x.m||[])].some(y=>((y.z||'')+y.t+y.s).toLowerCase().includes(nq))));if(nf=='hot')L.sort((a,b)=>outs(b)-outs(a)||b.at.localeCompare(a.at));
-const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${nf=='hot'?'越多家報導的越前面':'最新的在前'}。${w?`標「新」的${w}則是追蹤表上次判讀後才出來的。`:''}`:HI.length?'沒有符合的新聞。':'還沒有抓到新聞。';
+const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${nf=='hot'?'越多家報導的越前面':'最新的在前'}。${w?`標「新」的${w}則是重大消息追蹤表上次判讀後才出來的。`:''}`:HI.length?'沒有符合的新聞。':'還沒有抓到新聞。';
 $('nl').innerHTML=L.slice(0,nl).map(x=>{const m=x.m||[],c=x.n||m.length;return `<div class="h ${x.v==null?(x.e?'sc':''):x.v>0?'up sc':x.v<0?'dn sc':'sc'}">${x.v==null?(x.e?'<div class="n"><small>未評</small></div>':''):`<div class="n s${Math.abs(x.v)}">${x.v?sg(x.v):'0'}</div>`}<div>${isNew(x)?'<span class="new">新</span>':''}${ttl(x)}<span class="mut">${tm(x.at0||x.at)}・${src(x)}</span>${m.length?`<details><summary>同一件事還有${c}則${x.at0&&x.at0<x.at?`，最新${x.at.slice(11,16)}`:''}</summary><ul>${m.map(y=>`<li>${ttl(y)}<span class="mut">${tm(y.at)}・${src(y)}</span></li>`).join('')}</ul></details>`:''}${x.d?`<details><summary>看公告內容</summary><p class="dd">${E(x.d)}</p></details>`:''}</div></div>`}).join('');$('nmore').hidden=L.length<=nl};
 $('nk').onchange=e=>{nf=e.target.value;nl=40;drawN()};$('nt').onclick=e=>{const b=e.target.closest('button');if(!b)return;nt=b.dataset.v;nl=40;drawN()};$('ny').onclick=e=>{const b=e.target.closest('button');if(!b)return;nv=b.dataset.v;nl=40;drawN()};$('nq').oninput=e=>{nq=e.target.value.trim().toLowerCase();nl=40;drawN()};$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
 $('ns').innerHTML=`${H?.src?.length?`<b>自動抓的${H.src.length}個來源：</b>${E(H.src.join('、'))}。`:''}已去掉重複和跟市場無關的。英文標題是機器翻譯，請以原文為準。川普貼文來自第三方存檔網站。${H?.err?.length?`<br>這次沒連上：${E(H.err.join('、'))}`:''}`;

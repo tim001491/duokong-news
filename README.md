@@ -81,15 +81,15 @@ Netlify 的環境變數要有 `SCORE_TOKEN`，不能寫進這個專案：在 cla
 
 Claude 的定時工作（週一到週五 7:50 和 16:40，在使用者的 Claude 帳號裡，用的是方案的用量）執行 `scripts/judge.mjs`：先請 GitHub 抓最新資料，沒開盤的日子就結束；有開盤就列出行情、指標、200 條消息和新標題，照 `CLAUDE.md` 重看一遍，檢查過格式再存回 GitHub。早上那次（`start --am`）看昨晚美股和夜盤，趕在開盤前；下午那次排在 16:40，是因為外資期貨、三大法人和台灣的官方指標都已經公布。
 
-## 網頁的樣子：3D 天平和字型
+## 網頁的樣子：牛熊動畫和字型
 
-上面那台天平是真的在秤：一顆球是追蹤表的一條消息，球的體積照影響力，紅球（利多）放左邊、綠球（利空）放右邊，傾斜多少只看兩邊的分數。點球看是哪條消息，左右滑可以轉，按「還沒反映、持續中、已反映」換著秤。球掉完、秤停了就不再畫，不會一直耗電。手機不支援 3D、開了省流量或載不到時，改放紅綠長條圖，其他都一樣。
+最上面是紅牛（利多）和綠熊（利空）對推，停的位置就是兩邊分數的比例，地墊的紅和綠也是，白線是正中間。點牛或熊，輪流出現那邊影響最大的幾條；左右滑可以轉；按「還沒反映、持續中、已反映」換著看。停下來就不再畫，不會一直耗電。手機不支援 3D、開了省流量或載不到時，改放紅綠長條圖，其他都一樣。
 
-- 原始碼是 `scripts/scale3d.js`，網頁用的是打包好的 `scale.js`（約 140 KB，網頁先出來才去載），不要直接改。改完原始碼要重新打包：
+- 原始碼是 `scripts/scene3d.js`，網頁用的是打包好的 `scene.js`（約 150 KB，網頁先出來才去載），不要直接改。改完原始碼要重新打包：
 
   ```
   npm i --no-save three@0.186.1 esbuild
-  npx esbuild scripts/scale3d.js --bundle --minify --format=esm --legal-comments=inline --outfile=scale.js
+  npx esbuild scripts/scene3d.js --bundle --minify --format=esm --legal-comments=inline --outfile=scene.js
   ```
 
 - 標題、數字、按鈕用圓體 Chiron GoRound TC（SIL OFL 授權，見 `fonts/OFL.txt`）。整套字型有 50 MB，所以 `fonts/round.woff2` 只留 `fonts/chars.txt` 裡的字，約 50 KB。**標題或按鈕用到新的字，要加進 `chars.txt` 再重做字型檔**，不然那個字會變成別的字型：
@@ -117,7 +117,7 @@ Netlify 一次最多給 10 秒。櫃買中心常要 4 到 9 秒，所以上櫃�
 ## 檔案
 
 - `index.html`：網頁的內容；`style.css`：顏色、字型和排版；`app.js`：網頁的程式；`calc.js`：算消息後漲跌和要不要重看
-- `scale.js`：3D 天平（打包好的，原始碼是 `scripts/scale3d.js`）；`fonts/`：圓體字型，見上面「3D 天平和字型」
+- `scene.js`：牛熊動畫（打包好的，原始碼是 `scripts/scene3d.js`）；`fonts/`：圓體字型，見上面「牛熊動畫和字型」
 - `data/news.json`：200 條消息和重要日期（判讀結果）。網頁上半部的「重要日期」會自動再加上 `data/macro.json` 裡排定的重要指標，同一天已經寫過的不重複（對照表是 `app.js` 的 `DK`）
 - `data/market.json`、`data/headlines.json`、`data/macro.json`：自動抓的行情、新聞標題和經濟指標
 - `scripts/news.mjs`：新聞來源、篩選、分組、主題、翻譯檢查；`scripts/macro.mjs`：經濟指標
