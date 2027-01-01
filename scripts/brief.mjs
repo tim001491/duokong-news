@@ -26,6 +26,9 @@ const row = x => `${x.id}|${x.impact}|${x.status}|${md(x.date)}|${x.title}|${x.n
 const F = items.filter(x => x.flag);
 p(`\n# 要重看（${F.length}條，一定要處理）`);
 for (const x of F) p(`${row(x)}｜${x.flag}｜現在寫：${x.note}｜接著看：${x.next}`);
+const S = items.filter(x => x.soon && !x.flag);
+p(`\n# 快要反過來（${S.length}條，走反超過門檻一半；內容只是講某天漲跌、已經跌回去或漲回來的，直接 drop）`);
+for (const x of S) p(`${row(x)}｜現在寫：${x.note}`);
 for (const [k, n] of [['N', '還沒反映'], ['O', '持續中']]) { p(`\n# ${n}（編號|影響|狀態|日期|標題|消息後漲跌|接著看）`); for (const x of items.filter(x => x.status === k && !x.flag)) p(row(x) + '|' + x.next); }
 p('\n# 已反映（新增消息時，會從這裡最舊、影響最小的開始汰換）');
 p(items.filter(x => x.status === 'R').map(x => `${x.id}|${x.impact}|${md(x.date)}|${x.title}`).join('\n'));
