@@ -85,7 +85,7 @@ if (FULL) {
 const monthsFrom = d => { const a = []; for (let m = d.slice(0, 7); m <= today.slice(0, 7); m = addDay(m + '-28', 5).slice(0, 7)) a.push(m); return a; };
 const months = monthsFrom(first), far = addDay(today, -98), monthsIdx = monthsFrom(far < first ? far : first); // 大盤要算 3 個月平均，多抓一點
 const wantMonth = (s, m) => m === today.slice(0, 7) || (m === addDay(today, -7).slice(0, 7)) || !Object.keys(px[s] || {}).some(d => d.startsWith(m));
-const noTurn = m => Object.keys(px.TAIEX || {}).some(d => d.startsWith(m) && d >= addDay(today, -93) && !turn[d]); // 成交金額也要夠算 3 個月平均
+const noTurn = m => Object.keys(px.TAIEX || {}).some(d => d.startsWith(m) && d >= addDay(today, -97) && !turn[d]); // 成交金額也要夠算 3 個月平均
 await step('加權指數', async () => { for (const m of monthsIdx.filter(m => wantMonth('TAIEX', m) || noTurn(m))) for (const [d, c, t] of READ.twIndex(await pull('twIndex', m, 3500))) { put('TAIEX', d, c); turn[d] = [d, t]; } });
 await step('櫃買指數', async () => { for (const m of months.filter(m => wantMonth('TPEX', m))) for (const [d, c] of READ.otcIndex(await pull('otcIndex', m, 2500))) put('TPEX', d, c); });
 
