@@ -114,6 +114,19 @@ await step('融資餘額', async () => {
 });
 
 // ---------- 中央銀行：台幣匯率 ----------
+// 網頁要算 3 個月平均：存的天數不夠時，一次補回前 95 天。每天的頁面也有前一日的最後數字，所以從最早的一天往後抓，用次日公布的為準
+if (FULL && Object.keys(margin).length < 50) await step('融資餘額（補前三個月）', async () => {
+  const first = Object.keys(margin).sort()[0]; if (!first) return;
+  let p = ''; const add = {}; // 全部抓齊才存，中途斷掉下次會重來
+  for (let d = addDay(Object.keys(margin).sort().at(-1), -95); d <= first; d = addDay(d, 1)) {
+    if (new Date(d + 'T00:00:00Z').getUTCDay() % 6 === 0) continue;
+    const r = READ.margin(await pull('margin', d, 3500), d); if (!r) continue; // 休市日沒有資料
+    if (p) add[p] = [p, r[1]];
+    if (d < first) add[d] = [d, r[0]];
+    p = d;
+  }
+  Object.assign(margin, add);
+});
 await step('台幣匯率', async () => { const r = READ.twd(await pull('twd')); if (!r.length) throw new Error('看不懂網頁'); for (const x of r) twd[x[0]] = x; });
 
 // ---------- 期交所：三大法人台指期未平倉、微台 ----------
@@ -144,7 +157,7 @@ let eco = null; try { eco = await macro({ get, old: read(F.macro, {}), log: cons
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
-const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), twd: rows(twd), tmf };
+const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin, 70), twd: rows(twd), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
