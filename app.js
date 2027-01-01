@@ -12,7 +12,7 @@ let now=[null,null,null],hold=null,last=0,busy=0,miss=0;
 const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort().at(-1);if(!t)return;
 const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
 $('ts').textContent=ago+(miss?'，沒抓到新的':'');$('ts').hidden=busy||m<60; // 資料超過一小時沒更新才出現
-$('td').innerHTML=[H&&['最新新聞',H.updated],M&&['股價籌碼',M.updated],H?.cAt&&['Claude評分',H.cAt],N&&['重大消息追蹤表判讀',N.judged]].filter(Boolean).map(([a,b])=>`<span>${a}<b>${E(tm(b))}</b></span>`).join('')};
+$('td').innerHTML=[H&&['最新新聞',H.updated],M&&['股價籌碼',M.updated],H?.cAt&&['Claude評分',H.cAt],N&&['重大消息追蹤判讀',N.judged]].filter(Boolean).map(([a,b])=>`<span>${a}<b>${E(tm(b))}</b></span>`).join('')};
 setInterval(clock,3e4);
 const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
@@ -108,7 +108,7 @@ const sum=(s,k)=>D.filter(x=>x.side==s&&(!k||x.status==k)).reduce((a,x)=>a+x.imp
 const U=sum('u'),B=sum('d'),un=sum('u','N'),bn=sum('d','N');
 // 左紅右綠一整條，長度照分數比；net：右邊的相減分數，紅是偏多、綠是偏空
 const split=(u,d,nu,nd,q)=>`<div class="sp"><div class="b up" style="flex-grow:${u}">利多 ${u}分・${nu}${q}</div><div class="b dn" style="flex-grow:${d}">利空 ${d}分・${nd}${q}</div></div>`,net=(v,flat)=>`<b class="${flat||!v?'':v>0?'u':'d'}">${sg(v)}<i>分</i></b>`;
-$('ht').textContent=`${tm(N.judged)} 判讀更新`;$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
+$('nbt').textContent=H?.cAt?`${tm(H.cAt)} 評分`:'';
 $('sub').textContent=`${D.length}條合計 ${sg(U-B)}分，${U==B?'多空打平':U<B?'偏空':'偏多'}（利多${U}、利空${B}）。`;$('sub').insertAdjacentHTML('beforeend','<span class="mut">按上面三格，牛熊會換成那一種。</span>');
 $('st').innerHTML=['N','O','R'].map(k=>{const u=sum('u',k),d=sum('d',k);return `<button data-k="${k}"><span>${K[k]}</span>${net(u-d)}<i class="mini"><i style="flex-grow:${u}"></i><i style="flex-grow:${d}"></i></i></button>`}).join('');
 // 選哪一種，標題、底色、數字和牛熊就一起換。top：點牛或熊時，輪流出現那邊影響最大的幾條
@@ -132,7 +132,7 @@ $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}
 // 最新數字
 const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${x?`<small>${E(x)}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null};
-  const o=(M.oi||[]).at(-1),op=(M.oi||[]).at(-2);if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',c)}
+  const o=(M.oi||[]).at(-1),op=(M.oi||[]).at(-2);if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1])} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
   let z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
   z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
@@ -168,7 +168,7 @@ $('nt').hidden=!HI.some(x=>x.p);$('nt').innerHTML=[['','全部'],['M','總經'],
 const src=x=>E(x.s)+(x.k=='en'||x.k=='tr'?'・英文':''),ttl=x=>`<a href="${link(x.u)}" target="_blank" rel="noopener">${E(x.z||x.t)}${x.z&&x.k!='of'?`<span class="o" lang="en">${E(x.t)}</span>`:''}</a>`;
 const drawN=()=>{for(const b of $('nt').children)b.setAttribute('aria-pressed',b.dataset.v==nt);for(const b of $('ny').children)b.setAttribute('aria-pressed',b.dataset.v==nv);
 const L=HI.filter(x=>NK[nf](x)&&NV[nv](x)&&(!nt||(x.p||'').includes(nt))&&(!nq||[x,...(x.m||[])].some(y=>((y.z||'')+y.t+y.s).toLowerCase().includes(nq))));if(nf=='hot')L.sort((a,b)=>outs(b)-outs(a)||b.at.localeCompare(a.at));
-const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${nf=='hot'?'越多家報導的越前面':'最新的在前'}。${w?`標「新」的${w}則是重大消息追蹤表上次判讀後才出來的。`:''}`:HI.length?'沒有符合的新聞。':'還沒有抓到新聞。';
+const w=L.filter(isNew).length;$('nh').textContent=L.length?`${L.length}則，${nf=='hot'?'越多家報導的越前面':'最新的在前'}。${w?`標「新」的${w}則是重大消息追蹤上次判讀後才出來的。`:''}`:HI.length?'沒有符合的新聞。':'還沒有抓到新聞。';
 $('nl').innerHTML=L.slice(0,nl).map(x=>{const m=x.m||[],c=x.n||m.length;return `<div class="h ${x.v==null?(x.e?'sc':''):x.v>0?'up sc':x.v<0?'dn sc':'sc'}">${x.v==null?(x.e?'<div class="n"><small>未評</small></div>':''):`<div class="n s${Math.abs(x.v)}">${x.v?sg(x.v):'0'}</div>`}<div>${isNew(x)?'<span class="new">新</span>':''}${ttl(x)}<span class="mut">${tm(x.at0||x.at)}・${src(x)}</span>${m.length?`<details><summary>同一件事還有${c}則${x.at0&&x.at0<x.at?`，最新${x.at.slice(11,16)}`:''}</summary><ul>${m.map(y=>`<li>${ttl(y)}<span class="mut">${tm(y.at)}・${src(y)}</span></li>`).join('')}</ul></details>`:''}${x.d?`<details><summary>看公告內容</summary><p class="dd">${E(x.d)}</p></details>`:''}</div></div>`}).join('');$('nmore').hidden=L.length<=nl};
 $('nk').onchange=e=>{nf=e.target.value;nl=40;drawN()};$('nt').onclick=e=>{const b=e.target.closest('button');if(!b)return;nt=b.dataset.v;nl=40;drawN()};$('ny').onclick=e=>{const b=e.target.closest('button');if(!b)return;nv=b.dataset.v;nl=40;drawN()};$('nq').oninput=e=>{nq=e.target.value.trim().toLowerCase();nl=40;drawN()};$('nmore').onclick=()=>{nl+=40;drawN()};drawN();
 $('ns').innerHTML=`${H?.src?.length?`<b>自動抓的${H.src.length}個來源：</b>${E(H.src.join('、'))}。`:''}已去掉重複和跟市場無關的。英文標題是機器翻譯，請以原文為準。川普貼文來自第三方存檔網站。${H?.err?.length?`<br>這次沒連上：${E(H.err.join('、'))}`:''}`;
