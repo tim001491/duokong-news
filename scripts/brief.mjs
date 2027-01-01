@@ -8,7 +8,7 @@ const { items, px, md } = trackNews(N, M, today), sg = v => (v > 0 ? '+' : '') +
 const p = (...a) => console.log(...a);
 p(`# 現在 ${now.slice(0, 16)}（台灣）｜上次判讀 ${N.judged.slice(0, 16)}｜行情更新 ${M.updated.slice(0, 16)}`, M.err?.length ? '｜沒抓到：' + M.err.join('；') : '');
 p('\n# 行情（日期 收盤 漲跌%）');
-for (const s of ['TAIEX', 'TPEX', '2330', 'SOX', 'IXIC', 'SPX', 'NVDA', 'MU', 'TSM', 'US10Y', 'WTI']) {
+for (const s of ['TAIEX', 'TPEX', '2330', 'SOX', 'IXIC', 'SPX', 'NVDA', 'MU', 'TSM', 'US10Y', 'WTI', 'GOLD']) {
   const a = px[s] || []; p(M.names[s] || s, a.slice(-3).map((r, i, z) => { const q = a[a.length - z.length + i - 1]; return `${md(r[0])} ${r[1]}${q ? ` ${sg(((r[1] / q[1] - 1) * 100).toFixed(2))}%` : ''}`; }).join('｜'));
 }
 p('成交億', M.turn.slice(-3).map(r => `${md(r[0])} ${r[1]}`).join('｜'));

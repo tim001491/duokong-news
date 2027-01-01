@@ -48,7 +48,7 @@ let tmf = old.tmf || {};
 const put = (s, d, v) => { (px[s] ||= {})[d] = v; };
 
 // ---------- 要追蹤哪些標的 ----------
-const track = [...new Set([...news.map(x => x.track).filter(Boolean), 'TAIEX', 'TPEX', '2330', 'SOX', 'IXIC', 'SPX', 'NVDA', 'MU', 'TSM', 'US10Y', 'WTI'])];
+const track = [...new Set([...news.map(x => x.track).filter(Boolean), 'TAIEX', 'TPEX', '2330', 'SOX', 'IXIC', 'SPX', 'NVDA', 'MU', 'TSM', 'US10Y', 'WTI', 'GOLD'])];
 const stocks = track.filter(isTW), foreign = track.filter(s => !isTW(s) && s !== 'TAIEX' && s !== 'TPEX');
 const need = {}; // 每個標的最早要從哪一天開始有價格
 for (const x of news) if (x.track && x.base && (!need[x.track] || x.base < need[x.track])) need[x.track] = x.base;
