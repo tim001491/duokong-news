@@ -2,6 +2,7 @@
 // 用法：node scripts/apply.mjs 變更.json（格式見 CLAUDE.md）
 import fs from 'node:fs';
 import { HEAVY_TOP, topics } from './news.mjs';
+import '../calc.js';
 const J = f => JSON.parse(fs.readFileSync(f, 'utf8')), N = J('data/news.json'), M = J('data/market.json'), H = J('data/headlines.json').items, C = J(process.argv[2]);
 const now = new Date(Date.now() + 8 * 3600e3).toISOString(), today = now.slice(0, 10), bad = [], log = [];
 const CAT = new Set(['籌碼', '技術', '台積電', '半導體', '記憶體', 'AI', '產業', '總經', '利率', '美中', '美股', '地緣', '能源']);
@@ -54,6 +55,21 @@ for (const s of ['u', 'd']) for (;;) {
   const o = a.filter(x => x.status === 'R').sort((x, y) => (x.hist[0][0] === today) - (y.hist[0][0] === today) || keep(x) - keep(y) || x.date.localeCompare(y.date))[0] || a.sort((x, y) => x.impact - y.impact || x.date.localeCompare(y.date))[0];
   N.items.splice(N.items.indexOf(o), 1); log.push(`汰換 ${o.id} ${o.title}`);
 }
+// 期交所抓不到時，從新聞補外資期貨。報導寫的增減要跟前一個交易日對得起來才收，免得抓到別種算法（把小台、微台折算進去、三大法人合計…）
+const f0 = v => Math.abs(v).toLocaleString('en-US') + ' 口', offi = d => (M.oi || []).some(r => r[0] === d);
+for (const a of [C.oi || []].flat().sort((x, y) => String(x.d).localeCompare(String(y.d)))) {
+  const no = m => bad.push(`外資期貨 ${a.d}：${m}`), days = M.px.TAIEX.map(r => r[0]), p = days[days.indexOf(a.d) - 1];
+  if (!days.includes(a.d)) { no('不是交易日，或還沒有收盤價'); continue; }
+  if (offi(a.d)) { no('期交所已經有這天的數字，不用補'); continue; }
+  if (![a.short, a.chg].every(Number.isInteger) || Math.abs(a.short) < 1000 || Math.abs(a.short) > 4e5) { no('short（淨空單口數）和 chg（淨空單增加幾口，減少寫負的）要是整數'); continue; }
+  if (!a.src || !/^https:\/\//.test(a.url || '')) { no('要寫 src 和 https 的 url'); continue; }
+  const pre = futOi(N, M, now.slice(0, 16)).oi.find(r => r[0] === p)?.[1];
+  if (pre != null && Math.abs(-pre + a.chg - a.short) > 30) { no(`對不上。前一個交易日 ${p} 是淨${pre < 0 ? '空' : '多'} ${f0(pre)}，${a.chg < 0 ? '減' : '增'} ${f0(a.chg)}應該是 ${f0(-pre + a.chg)}，不是 ${f0(a.short)}。多半是別種算法，換一則報導，不要自己改數字`); continue; }
+  const set = (d, v) => { N.oi = [...(N.oi || []).filter(r => r[0] !== d), [d, v, a.src, a.url]].sort((x, y) => x[0].localeCompare(y[0])); };
+  if (pre == null && p) { set(p, a.chg - a.short); log.push(`外資期貨 ${p} 用報導的增減推回：淨${a.short - a.chg > 0 ? '空' : '多'} ${f0(a.short - a.chg)}`); }
+  set(a.d, -a.short); log.push(`外資期貨 ${a.d} 淨${a.short > 0 ? '空' : '多'} ${f0(a.short)}（${a.chg < 0 ? '減' : '增'} ${f0(a.chg)}），來自${a.src}`);
+}
+N.oi = (N.oi || []).filter(r => !offi(r[0])).slice(-10);
 for (const t of C.calDrop || []) { const i = N.cal.findIndex(r => `${r[0]} ${r[2]}` === t); i < 0 ? bad.push('找不到重要日期：' + t) : N.cal.splice(i, 1); }
 for (const r of C.cal || []) if (!day.test(r[0]) || !r[2] || (r[1] && !/^\d\d:\d\d$/.test(r[1]))) bad.push('重要日期格式錯：' + JSON.stringify(r)); else if (!N.cal.some(x => x[0] === r[0] && x[2] === r[2])) N.cal.push([r[0], r[1] || '', r[2]]);
 N.cal = N.cal.filter(r => r[0] >= today).sort((a, b) => (a[0] + (a[1] || '99')).localeCompare(b[0] + (b[1] || '99')));
@@ -63,5 +79,5 @@ N.items.sort((a, b) => b.side.localeCompare(a.side) || a.id.localeCompare(b.id))
 const NEED = { M: ['國際和國內總經', 45], I: ['經濟指標', 20], W: ['國內權值股', 45], F: ['會影響台股的國外消息', 80] };
 const cover = Object.entries(NEED).map(([k, [n, min]]) => { const c = N.items.filter(x => x.p.includes(k)).length; return `${n} ${c} 條${c < min ? `（不夠，要 ${min} 條以上）` : ''}`; }).join('、');
 const none = HEAVY_TOP.filter(n => !N.items.some(x => (x.title + x.note).includes(n)));
-fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},${N.oi.length ? `"oi":${JSON.stringify(N.oi)},` : ''}"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 console.log(log.join('\n') || '沒有狀態變動', `\n已寫入：利多 ${N.items.filter(x => x.side === 'u').length} 條、利空 ${N.items.filter(x => x.side === 'd').length} 條\n涵蓋：${cover}${none.length ? `\n還沒有消息的大型權值股：${none.join('、')}（有新聞就補，沒有不用硬找）` : ''}`);

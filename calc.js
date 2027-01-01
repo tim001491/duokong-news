@@ -26,3 +26,12 @@ globalThis.trackNews = (N, M, today) => {
   });
   return { items, px, at, last, md };
 };
+// 外資期貨：期交所有數字就用期交所的，沒有的日子才用 Claude 從新聞補的（data/news.json 的 oi：[日期, 淨口數, 哪一家, 連結]）
+// oi 是合起來的；by[日期] 是新聞來源；gap 是還缺的交易日（today 當天 15:30 以前不算缺）
+globalThis.futOi = (N, M, now) => {
+  const oi = (M?.oi || []).slice(), by = {};
+  for (const [d, v, s, u] of N?.oi || []) if (!oi.some(r => r[0] === d)) { oi.push([d, v, null, null]); by[d] = [s, u]; }
+  oi.sort((a, b) => a[0].localeCompare(b[0]));
+  const from = oi[0]?.[0] || '', gap = (M?.px?.TAIEX || []).map(r => r[0]).filter(d => d > from && !oi.some(r => r[0] === d) && now >= d + 'T15:30').slice(-5);
+  return { oi, by, gap };
+};

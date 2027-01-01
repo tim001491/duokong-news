@@ -21,6 +21,7 @@ export const SRC = {
   margin: d => [`https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date=${flat(d)}&selectType=MS&response=json`, { json: 1 }],
   oi: d => ['https://www.taifex.com.tw/cht/3/futContractsDateDown', { big5: 1, body: `queryStartDate=${slash(addDay(d, -25))}&queryEndDate=${slash(d)}&commodityId=TXF` }],
   tmf: d => ['https://www.taifex.com.tw/cht/3/futDataDown', { big5: 1, body: `down_type=1&commodity_id=TMF&commodity_id2=&queryStartDate=${slash(addDay(d, -12))}&queryEndDate=${slash(d)}` }],
+  twd: () => ['https://www.cbc.gov.tw/tw/lp-645-1.html', { ms: 5000 }], // 中央銀行：新臺幣對美元銀行間收盤匯率，平日下午 4 到 5 點公布
   otcY: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${s}.TWO?range=5d&interval=1d`, { json: 1 }],
   yahoo: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YH[s] || s)}?range=3mo&interval=1d`, { json: 1 }],
 };
@@ -44,6 +45,8 @@ export const READ = {
   inst: (j, d) => { if (j.stat !== 'OK' || j.date !== flat(d)) return null; const v = k => (j.data || []).filter(r => r[0].startsWith(k)).reduce((a, r) => a + num(r[3]), 0) / 1e8; return [d, r2(v('外資及陸資')), r2(v('投信')), r2(v('自營商')), r2(v('合計'))]; },
   // [當天融資餘額, 前一天融資餘額]（億元）
   margin: (j, d) => { const r = j.stat === 'OK' && j.date === flat(d) && j.tables?.[0]?.data?.find(r => r[0].startsWith('融資金額')); return r ? [r2(num(r[5]) / 1e5), r2(num(r[4]) / 1e5)] : null; },
+  // [[日期, 1 美元換多少台幣], …]，最新的在前
+  twd: s => [...s.replace(/<[^>]+>/g, ' ').matchAll(/(\d{4})\/(\d\d)\/(\d\d)\s+(\d\d\.\d{2,4})(?!\d)/g)].map(m => [`${m[1]}-${m[2]}-${m[3]}`, +m[4]]),
   // [[日期, 外資, 投信, 自營], …] 台指期淨未平倉；結束日還沒有資料時，期交所會回一頁錯誤訊息，這時回傳 null
   oi: s => {
     const rows = csv(s), c = rows[0].indexOf('多空未平倉口數淨額'), o = {}; if (c < 0) return null;
@@ -73,6 +76,8 @@ export const READ = {
 // get(url, 選項)：由呼叫的一方提供；old：data/market.json 的內容。沒有新的就回傳 null
 const weekday = d => new Date(d + 'T00:00:00Z').getUTCDay();
 const back = d => { while (weekday(d) % 6 === 0) d = addDay(d, -1); return d; }; // 遇到週末往前找
+// 期交所從 2027-01-01 起擋掉國外的連線（HTTP 403）。GitHub 上次還是被擋，打開網頁時就不再去試，留給 GitHub 每天試幾次；通了會自動恢復
+export const shut = old => (old.err || []).filter(e => /^(外資期貨|微台).*403/.test(e));
 const ahead = d => { while (weekday(d) % 6 === 0) d = addDay(d, 1); return d; }; // 遇到週末往後找
 export function lacking(old, now) {
   const T = new Date(now + 8 * 36e5).toISOString(), d = T.slice(0, 10), hm = T.slice(11, 16), px = old.px || {}, all = Object.keys(px), out = [];
@@ -87,17 +92,19 @@ export function lacking(old, now) {
   if (hm >= '14:00' || c < d) for (const s of miss('tpex')) out.push(['otcY', s, c]); // 櫃買中心常常很慢，同時向雅虎查一份備用
   const days = [...new Set([...(px.TAIEX || []).slice(-2).map(r => r[0]), f])].filter(x => x <= f).sort(), noOi = days.filter(x => !has(old.oi, x));
   for (const x of days) if (!has(old.inst, x)) out.push(['inst', x]);
-  for (const x of new Set([noOi[0], noOi.at(-1)])) if (x) out.push(['oi', x]);
+  const open = !shut(old).length;
+  if (open) for (const x of new Set([noOi[0], noOi.at(-1)])) if (x) out.push(['oi', x]);
   // 微台夜盤清晨 5 點收，記在下一個交易日底下
-  if ((old.tmf?.day?.[0] || '') < due('13:50') || (old.tmf?.night?.[0] || '') < ahead(hm >= '05:05' ? d : addDay(d, -1))) out.push(['tmf', addDay(d, 4)], ['tmf', d]);
+  if (open && ((old.tmf?.day?.[0] || '') < due('13:50') || (old.tmf?.night?.[0] || '') < ahead(hm >= '05:05' ? d : addDay(d, -1)))) out.push(['tmf', addDay(d, 4)], ['tmf', d]);
+  if (!has(old.twd, due('16:30'))) out.push(['twd']);
   // 國外：美股清晨 5 點收，韓日下午 2 點半，歐洲半夜 12 點半
   const abroad = s => s === 'KOSPI' || s === 'NIKKEI' ? due('14:45') : back(addDay(d, hm >= (s === 'STOXX' ? '01:00' : '05:15') ? -1 : -2));
   for (const s of all) if (!isTW(s) && s !== 'TAIEX' && s !== 'TPEX' && last(px[s]) < abroad(s)) out.push(['yahoo', s]);
   return out;
 }
-const NAME = { twIndex: '加權指數', otcIndex: '櫃買指數', twLast: '上市收盤', otcAll: '上櫃收盤', inst: '三大法人', oi: '外資期貨', tmf: '微台' };
+const NAME = { twIndex: '加權指數', otcIndex: '櫃買指數', twLast: '上市收盤', otcAll: '上櫃收盤', inst: '三大法人', oi: '外資期貨', tmf: '微台', twd: '台幣匯率' };
 export async function quick({ get, old, now = Date.now(), batch = 12, log = () => {} }) {
-  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]); let tmf = ''; const spare = {}, t0 = Date.now();
+  const M = structuredClone(old), todo = lacking(M, now), n = todo.length, err = new Set(), seen = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf, M.twd]); let tmf = ''; const spare = {}, t0 = Date.now();
   const add = (a, row) => { const i = a.findIndex(r => r[0] >= row[0]); if (i < 0) a.push(row); else if (a[i][0] !== row[0]) a.splice(i, 0, row); else if (row[1] != null) a[i] = row; };
   const stocks = (map, d, m) => { for (const s of Object.keys(M.px)) if (isTW(s) && M.mkt[s] === m && map.has(s)) add(M.px[s], [d, map.get(s)[1]]); };
   const put = {
@@ -108,6 +115,7 @@ export async function quick({ get, old, now = Date.now(), batch = 12, log = () =
     otcY: (r, s, d) => { const x = r.rows.find(x => x[0] === d); if (x) spare[s] = x; },
     inst: r => r && add(M.inst ||= [], r),
     oi: r => r?.forEach(x => add(M.oi ||= [], x)),
+    twd: r => r.forEach(x => add(M.twd ||= [], x)),
     tmf: (r, d) => { if (r && d > tmf) { tmf = d; M.tmf = r; } }, // 兩個結束日都查，以比較後面的為準
     yahoo: (r, s) => r.rows.slice(-10).forEach(x => add(M.px[s], x)),
   };
@@ -122,8 +130,8 @@ export async function quick({ get, old, now = Date.now(), batch = 12, log = () =
   }));
   for (const [s, x] of Object.entries(spare)) if (!M.px[s].some(r => r[0] === x[0])) { add(M.px[s], x); err.delete('上櫃收盤'); }
   for (const k of Object.keys(M.px)) M.px[k] = M.px[k].slice(-90);
-  for (const k of ['turn', 'inst', 'oi']) M[k] = (M[k] || []).slice(-30);
-  const changed = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf]) !== seen;
+  for (const k of ['turn', 'inst', 'oi', 'twd']) M[k] = (M[k] || []).slice(-30);
+  const changed = JSON.stringify([M.px, M.turn, M.inst, M.oi, M.tmf, M.twd]) !== seen;
   log(`要補 ${n} 項${changed ? '，有新的' : '，沒有新的'}${err.size ? '；沒抓到：' + [...err].join('、') : ''}`);
   return { M: changed ? M : null, n, err: [...err] };
 }

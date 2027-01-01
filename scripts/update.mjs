@@ -43,7 +43,7 @@ const news = read(F.news, { items: [] }).items;
 const px = Object.fromEntries(Object.entries(old.px || {}).map(([k, a]) => [k, Object.fromEntries(a)]));
 const names = old.names || {}, mkt = old.mkt || {};
 const tbl = k => Object.fromEntries((old[k] || []).map(r => [r[0], r]));
-const inst = tbl('inst'), oi = tbl('oi'), margin = tbl('margin'), turn = tbl('turn');
+const inst = tbl('inst'), oi = tbl('oi'), margin = tbl('margin'), turn = tbl('turn'), twd = tbl('twd');
 let tmf = old.tmf || {};
 const put = (s, d, v) => { (px[s] ||= {})[d] = v; };
 
@@ -113,7 +113,11 @@ await step('融資餘額', async () => {
   }
 });
 
+// ---------- 中央銀行：台幣匯率 ----------
+await step('台幣匯率', async () => { const r = READ.twd(await pull('twd')); if (!r.length) throw new Error('看不懂網頁'); for (const x of r) twd[x[0]] = x; });
+
 // ---------- 期交所：三大法人台指期未平倉、微台 ----------
+// 2027-01-01 起期交所擋掉國外的連線（HTTP 403）。這裡照樣每次試，通了就恢復；抓不到的那幾天，由 Claude 判讀時從新聞補（見 CLAUDE.md）
 await step('外資期貨未平倉', async () => {
   // 結束日還沒有資料時，期交所會回一頁錯誤訊息，所以依序往前一個交易日試
   for (const e of new Set([today, ...days.slice(-3).reverse()])) { const r = READ.oi(await pull('oi', e, 1500)); if (r) { for (const x of r) oi[x[0]] = x; return; } console.log('期交所', e, '還沒有資料'); }
@@ -140,13 +144,13 @@ let eco = null; try { eco = await macro({ get, old: read(F.macro, {}), log: cons
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
-const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), tmf };
+const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin), twd: rows(twd), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));
 if (items.length) fs.writeFileSync(F.head, JSON.stringify(head).slice(0, -1) + ',"items":[\n' + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 if (eco?.now.length) { const { now, next, ...h } = eco, L = a => a.map(x => JSON.stringify(x)).join(',\n'); fs.writeFileSync(F.macro, JSON.stringify(h).slice(0, -1) + `,"now":[\n${L(now)}\n],"next":[\n${L(next)}\n]}\n`); }
 const lastOf = s => Object.entries(px[s] || {}).filter(([, v]) => v).sort((a, b) => a[0].localeCompare(b[0])).at(-1);
-if (FULL) console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '\n微台', JSON.stringify(tmf), err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
+if (FULL) console.log('\n大盤', lastOf('TAIEX'), '台積電', lastOf('2330'), '費半', lastOf('SOX'), '\n法人', rows(inst).at(-1), '期貨', rows(oi).at(-1), '融資', rows(margin).at(-1), '台幣', rows(twd).at(-1), '\n微台', JSON.stringify(tmf), err.length ? '\n沒抓到：' + err.join('；') : '\n全部抓到');
 if (FULL) for (const s of track) { const b = need[s]; if (b && px[s] && px[s][b] === undefined) console.log('缺基準日價格', s, b); if (!px[s]) console.log('完全沒有價格', s); }
 if (!px.TAIEX) process.exit(1);

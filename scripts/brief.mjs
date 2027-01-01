@@ -14,8 +14,16 @@ for (const s of ['TAIEX', 'TPEX', '2330', 'SOX', 'IXIC', 'SPX', 'NVDA', 'MU', 'T
 p('成交億', M.turn.slice(-3).map(r => `${md(r[0])} ${r[1]}`).join('｜'));
 p('微台 [交易日,合約,開,高,低,收,漲跌] 日盤', JSON.stringify(M.tmf.day), '夜盤', JSON.stringify(M.tmf.night));
 p('現貨億 [日,外資,投信,自營,合計]', JSON.stringify(M.inst.slice(-4)));
-p('台指期淨未平倉 [日,外資,投信,自營]', JSON.stringify(M.oi.slice(-4)));
+const FO = futOi(N, M, now.slice(0, 16)), fo = FO.oi.at(-1);
+p('台指期淨未平倉 [日,外資,投信,自營]', JSON.stringify(FO.oi.slice(-4)), Object.keys(FO.by).length ? `（${Object.keys(FO.by).map(md).join('、')} 是從新聞補的）` : '');
 p('融資億', JSON.stringify(M.margin.slice(-3)));
+if (M.twd?.length) p('台幣（1美元換多少，中央銀行收盤）', M.twd.slice(-3).map(r => `${md(r[0])} ${r[1]}`).join('｜'));
+const noTmf = (M.err || []).some(e => e.startsWith('微台'));
+if (FO.gap.length || noTmf) {
+  p('\n# 要從新聞補（期交所抓不到；做法見 CLAUDE.md「期交所抓不到的時候」）');
+  if (FO.gap.length) p(`外資期貨缺：${FO.gap.join('、')}。目前最新是 ${md(fo[0])} 淨${fo[1] < 0 ? '空' : '多'} ${Math.abs(fo[1]).toLocaleString('en-US')} 口。搜尋「外資 台指期 淨空單 ${md(FO.gap[0])}」，找寫明增減幾口、到幾口的報導，寫進變更檔的 oi`);
+  if (noTmf) p('微台：上面那行微台是舊的。夜盤、日盤收盤從新聞找，更新追蹤表「微台夜盤」那條，來源和連結寫那則新聞；要是微台自己的價格');
+}
 // 經濟指標：最近公布的實際數字，和接下來 10 天要公布的
 let E = { now: [], next: [] }; try { E = J('data/macro.json'); } catch {}
 const ago = new Date(Date.now() - 12 * 864e5).toISOString().slice(0, 10), til = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), dd = x => ({ 1: '高於預期', 0: '符合預期', '-1': '低於預期' })[x.d] || ({ 1: '比上次高', 0: '和上次一樣', '-1': '比上次低' })[x.q] || '';
