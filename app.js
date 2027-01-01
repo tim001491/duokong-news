@@ -51,14 +51,16 @@ const up=Date.parse(H.updated);if(up>at-8*6e4){C.N=H.items.slice(0,200).filter(x
 if(!C.N&&up>at-6*6e4){cEnd('沒有新的新聞要評，現在的分數就是最新的。');return offer([null,null,H])}}}}
 if(Date.now()-at>WAIT)return cEnd('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1);
 cDraw();C.t=setTimeout(cWatch,C.two?1e4:15e3)}
-const cWait=(at,say='')=>{clearTimeout(C.t);clearInterval(C.tick);Object.assign(C,{at,sha:'',two:0,N:null,n:C.n+1});cBusy(true);$('cf').hidden=true;cSay(say+'通常3分鐘左右，最久約10分鐘，好了會自動換上，可以先關掉網頁。');$('cg').hidden=false;cDraw();C.tick=setInterval(cDraw,1e3);cWatch()};
+const cWait=(at,say='')=>{clearTimeout(C.t);clearInterval(C.tick);Object.assign(C,{at,sha:'',two:0,N:null,n:C.n+1});cBusy(true);$('cf').hidden=true;cSay(say+'通常3分鐘左右，最久約10分鐘，好了會自動換上，可以先關掉網頁。');$('cg').hidden=false;$('cx').hidden=false;cDraw();C.tick=setInterval(cDraw,1e3);cWatch()};
+// 鑰匙還沒設定時，按了也先出現進度條，停在 0%，等他到 Claude 按立即執行
+const cIdle=()=>{$('cg').hidden=false;$('cx').hidden=true;$('cb0').style.width='0';$('cb1').setAttribute('aria-valuenow',0);$('cp1').textContent='0%・等你按立即執行';$('cs1').dataset.h='';$('cs1').innerHTML='<li class="on">到 Claude 按立即執行…</li><li>1　抓最新的新聞</li><li>2　Claude 評分</li><li>3　換上新分數</li>'};
 $('cx').onclick=()=>cEnd('');
 async function cGo(pin){cBusy(true);cSay('正在叫 Claude…');const at=Date.now();
 const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),signal:AbortSignal.timeout(15000)}).then(async r=>r.status===429?'many':(await r.json()).code).catch(()=>'net');
 if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
-cBusy(false);
+cBusy(false);$('cg').hidden=r!=='setup'&&r!=='token';if(!$('cg').hidden)cIdle();
 if(r==='pin'||r==='wrong'){mem.set('cPin',null);$('cf').hidden=false;cSay(r==='wrong'?'密碼不對，再試一次。':'第一次用要輸入密碼，之後這支手機會記住。');return $('cp').focus()}
-cSay({setup:'還差一步：點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡。點了以後，這裡就會出現進度條。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
+cSay({setup:'還沒開始評。點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡看進度。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
 $('cb').onclick=()=>cGo(mem.get('cPin')||'');
 $('cf').onsubmit=e=>{e.preventDefault();const p=$('cp').value.trim();if(p)cGo(p)};
 {const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
