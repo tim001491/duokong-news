@@ -31,16 +31,28 @@ if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k
 else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
 Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
 // ---------- 請 Claude 現在評分 ----------
-// 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 30 秒看一次 GitHub 上有沒有新的分數。密碼和按的時間只記在這支手機
+// 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 10 到 15 秒看一次 GitHub 上進行到哪裡。密碼和按的時間只記在這支手機
 const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent='打開 Claude 的定時工作';if(link===2)a.onclick=()=>{const at=Date.now();mem.set('cAt',at);setTimeout(cWait,0,at,'到 Claude 按了「立即執行」（Run now）以後，回到這裡等就好。')};$('cm').append(' ',a)}}; // link 是 2：點了連結就開始等新分數
 const cBusy=b=>{$('cb').disabled=b;$('cb').textContent=b?'Claude 評分中…':'請 Claude 現在評分'};
-const WAIT=12*6e4;let cT=0,cN=0; // cN：按「不等了」就加一，正在讀的那次就不算
-async function cWatch(at){clearTimeout(cT);const n=cN,H=await grab(RAW+'headlines.json?t='+Date.now(),15000);if(n!==cN)return;
-if(H?.cAt&&Date.parse(H.cAt)>at){mem.set('cAt',null);cBusy(false);cSay(`評好了，分數是${tm(H.cAt)}的。`);return offer([null,null,H])}
-if(Date.now()-at>WAIT){mem.set('cAt',null);cBusy(false);return cSay('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1)}
-cT=setTimeout(cWatch,3e4,at)}
-const cWait=(at,say='正在等新的分數。')=>{clearTimeout(cT);cBusy(true);$('cf').hidden=true;cSay(say+'通常3到5分鐘，最久約10分鐘，好了會自動換上，可以先關掉網頁。');const b=document.createElement('button');b.textContent='不等了';b.onclick=()=>{clearTimeout(cT);cN++;mem.set('cAt',null);cBusy(false);cSay('')};$('cm').append(b);cT=setTimeout(cWatch,Math.max(1e3,at+9e4-Date.now()),at)};
+const WAIT=12*6e4,REPO='tim001491/duokong-news',C={t:0,tick:0,n:0,sha:'',at:0,two:0,N:null,tau:20}; // n：取消就加一，正在讀的那次就不算
+const cEnd=(t,link)=>{clearTimeout(C.t);clearInterval(C.tick);C.n++;mem.set('cAt',null);$('cg').hidden=true;cBusy(false);cSay(t,link)};
+// 進度：第1步抓新聞、第2步評分、第3步換上。走到哪一步是看 GitHub 上的紀錄，每一步裡面的百分比是照平常花的時間估的
+const cDraw=()=>{const s=Math.max(0,(Date.now()-C.at)/1e3),two=C.two>0,p=Math.round(two?78+19*(1-Math.exp(-(Date.now()-C.two)/1e3/C.tau)):3+72*(1-Math.exp(-s/90)));
+$('cb0').style.width=p+'%';$('cb1').setAttribute('aria-valuenow',p);$('cp1').textContent=`約 ${p}%・已經等了${s<60?'':Math.floor(s/60)+'分'}${Math.floor(s%60)}秒`;
+const L=[two?'新聞抓好了':'抓最新的新聞（最花時間，約2分鐘）',C.N!=null?`Claude 評分，共${C.N}則`:'Claude 評分',' 換上新分數'.trim()],k=two?1:0;
+const h=L.map((x,i)=>`<li class="${i<k?'ok':i===k?'on':''}">${i<k?'✓':i+1}　${E(x)}${i===k?'…':''}</li>`).join('');if($('cs1').dataset.h!==h){$('cs1').innerHTML=h;$('cs1').dataset.h=h}};
+// 先問 GitHub 新聞檔最新是哪一版，有新的才下載那一版，這樣不用等它的快取（5分鐘）；問不到就直接讀最新的
+async function cWatch(){clearTimeout(C.t);const n=C.n,at=C.at,q=await grab(`https://api.github.com/repos/${REPO}/commits?path=data/headlines.json&per_page=1`,10000),sha=q?.[0]?.sha;if(n!==C.n)return;
+if(!sha||sha!==C.sha){const H=await grab(sha?`https://raw.githubusercontent.com/${REPO}/${sha}/data/headlines.json`:RAW+'headlines.json',20000);if(n!==C.n)return;
+if(H?.items){if(sha)C.sha=sha;
+if(H.cAt&&Date.parse(H.cAt)>at){cEnd(`評好了${C.N?`，這次評了${C.N}則`:''}，分數是${tm(H.cAt)}的。`);return offer([null,null,H])}
+const up=Date.parse(H.updated);if(up>at-8*6e4){C.N=H.items.slice(0,200).filter(x=>x.c==null).length;if(!C.two){C.two=Date.now();C.tau=up>at?20:60}
+if(!C.N&&up>at-6*6e4){cEnd('沒有新的新聞要評，現在的分數就是最新的。');return offer([null,null,H])}}}}
+if(Date.now()-at>WAIT)return cEnd('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1);
+cDraw();C.t=setTimeout(cWatch,C.two?1e4:15e3)}
+const cWait=(at,say='')=>{clearTimeout(C.t);clearInterval(C.tick);Object.assign(C,{at,sha:'',two:0,N:null,n:C.n+1});cBusy(true);$('cf').hidden=true;cSay(say+'通常3分鐘左右，最久約10分鐘，好了會自動換上，可以先關掉網頁。');$('cg').hidden=false;cDraw();C.tick=setInterval(cDraw,1e3);cWatch()};
+$('cx').onclick=()=>cEnd('');
 async function cGo(pin){cBusy(true);cSay('正在叫 Claude…');const at=Date.now();
 const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),signal:AbortSignal.timeout(15000)}).then(async r=>r.status===429?'many':(await r.json()).code).catch(()=>'net');
 if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
