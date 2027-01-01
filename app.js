@@ -139,10 +139,8 @@ const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期�
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null},upTo=(a,d)=>(a||[]).filter(r=>r[1]&&r[0]<=d).at(-1);
   const pct=(l,s,f,x)=>{const z=p2(s);if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`${l} ${md(z[0][0])}`,f(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c,x?.(z[0]))}};
   const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]],avg(F.oi.map(r=>[r[0],o[1]<0?-r[1]:r[1]]),cm,'',''))} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
-  const spot=(l,j)=>{const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][j])==Math.sign(e[j]);i--)k++;tile(`${l} ${md(e[0])}`,`${e[j]>0?'買':'賣'}超${cm(e[j])}億`,k>1?`連${k}天`:'',e[j])}};spot('外資現貨',1);
-  // 外資多單：只算買進的口數（淨空單＝空單－多單）。平均只用最近連續的交易日算，中間有缺就不算
-  const q=F.long.at(-1),q0=F.long.at(-2);if(q){const ds=(px.TAIEX||[]).map(r=>r[0]),pv=d=>ds[ds.indexOf(d)-1];let i=F.long.length-1;while(i>0&&F.long[i-1][0]==pv(F.long[i][0]))i--;
-    const c=q0?q[1]-q0[1]:0,net=F.oi.find(r=>r[0]==q[0]);tile(`外資期貨多單 ${md(q[0])}`,cm(q[1])+'口',c?(q0[0]==pv(q[0])?'':`比${md(q0[0])}`)+(c>0?'增':'減')+cm(c):'',1,q[2]&&[`數字來自${q[2]}`,q[3]],[net&&`空單${cm(q[1]-net[1])}口`,avg(F.long.slice(i),cm,'','')].filter(Boolean).join('\n'))}
+  const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
+  pct('輝達','NVDA',v=>v.toFixed(2));
   pct('那斯達克','IXIC',cm);
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,avg(px.TAIEX,cm,'','')].filter(Boolean).join('\n')});
   const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色

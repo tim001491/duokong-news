@@ -69,16 +69,6 @@ for (const a of [C.oi || []].flat().sort((x, y) => String(x.d).localeCompare(Str
   if (pre == null && p) { set(p, a.chg - a.short); log.push(`外資期貨 ${p} 用報導的增減推回：淨${a.short - a.chg > 0 ? '空' : '多'} ${f0(a.short - a.chg)}`); }
   set(a.d, -a.short); log.push(`外資期貨 ${a.d} 淨${a.short > 0 ? '空' : '多'} ${f0(a.short)}（${a.chg < 0 ? '減' : '增'} ${f0(a.chg)}），來自${a.src}`);
 }
-// 外資多單：多單減空單要剛好等於那天的淨口數才收
-for (const a of [C.long || []].flat()) {
-  const no = m => bad.push(`外資多單 ${a.d}：${m}`), net = futOi(N, M, now.slice(0, 16)).oi.find(r => r[0] === a.d)?.[1];
-  if (![a.long, a.short].every(v => Number.isInteger(v) && v > 0)) { no('long（多單口數）和 short（空單口數）要是正整數'); continue; }
-  if (!a.src || !/^https:\/\//.test(a.url || '')) { no('要寫 src 和 https 的 url'); continue; }
-  if (net == null) { no('還沒有這天的淨空單，沒辦法核對'); continue; }
-  if (a.long - a.short !== net) { no(`對不上。多單減空單是 ${a.long - a.short}，那天的淨口數是 ${net}。看看日期對不對、是不是大台，不要自己改數字`); continue; }
-  N.long = [...(N.long || []).filter(r => r[0] !== a.d), [a.d, a.long, a.src, a.url]].sort((x, y) => x[0].localeCompare(y[0])); log.push(`外資多單 ${a.d} ${f0(a.long)}，來自${a.src}`);
-}
-N.long = (N.long || []).filter(r => !(M.oi || []).some(x => x[0] === r[0] && x[4] != null)).slice(-70);
 N.oi = (N.oi || []).filter(r => !offi(r[0])).slice(-70);
 for (const t of C.calDrop || []) { const i = N.cal.findIndex(r => `${r[0]} ${r[2]}` === t); i < 0 ? bad.push('找不到重要日期：' + t) : N.cal.splice(i, 1); }
 for (const r of C.cal || []) if (!day.test(r[0]) || !r[2] || (r[1] && !/^\d\d:\d\d$/.test(r[1]))) bad.push('重要日期格式錯：' + JSON.stringify(r)); else if (!N.cal.some(x => x[0] === r[0] && x[2] === r[2])) N.cal.push([r[0], r[1] || '', r[2]]);
@@ -89,5 +79,5 @@ N.items.sort((a, b) => b.side.localeCompare(a.side) || a.id.localeCompare(b.id))
 const NEED = { M: ['國際和國內總經', 45], I: ['經濟指標', 20], W: ['國內權值股', 45], F: ['會影響台股的國外消息', 80] };
 const cover = Object.entries(NEED).map(([k, [n, min]]) => { const c = N.items.filter(x => x.p.includes(k)).length; return `${n} ${c} 條${c < min ? `（不夠，要 ${min} 條以上）` : ''}`; }).join('、');
 const none = HEAVY_TOP.filter(n => !N.items.some(x => (x.title + x.note).includes(n)));
-fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},${N.oi.length ? `"oi":${JSON.stringify(N.oi)},` : ''}${N.long.length ? `"long":${JSON.stringify(N.long)},` : ''}"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
+fs.writeFileSync('data/news.json', `{"judged":"${now.slice(0, 19)}+08:00","top":${JSON.stringify(top)},"cal":${JSON.stringify(N.cal)},${N.oi.length ? `"oi":${JSON.stringify(N.oi)},` : ''}"items":[\n` + N.items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
 console.log(log.join('\n') || '沒有狀態變動', `\n已寫入：利多 ${N.items.filter(x => x.side === 'u').length} 條、利空 ${N.items.filter(x => x.side === 'd').length} 條\n涵蓋：${cover}${none.length ? `\n還沒有消息的大型權值股：${none.join('、')}（有新聞就補，沒有不用硬找）` : ''}`);
