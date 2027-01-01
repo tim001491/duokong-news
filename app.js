@@ -60,7 +60,7 @@ const d=await fetch('/api/score',{method:'POST',signal:AbortSignal.timeout(15000
 if(r==='ok'||r==='run'){mem.set('cAt',d.at);return cWait(d.at,r==='run'?'剛剛已經有人按了，一起等結果。':'')}
 cBusy(false);$('cg').hidden=r!=='setup';if(r==='setup')cIdle();
 const t=r==='wait'?new Date(d.next+288e5).toISOString().slice(11,16):'';
-cSay({wait:`半小時內評過了，${t}以後可以再按。`,full:'今天按的次數用完了，明天再按。平日的定時評分照常。',setup:'還沒開始評。點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡看進度。',token:'按鈕的鑰匙失效了，要請網站主人重新設定。',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試。',r==='setup'?2:0)}
+cSay({wait:`半小時內評過了，${t}以後可以再按。`,full:'今天按的次數用完了，明天再按。平日的定時評分照常。',setup:'還沒開始評。點下面的按鈕到 Claude，選「網站按鈕評分」，按「立即執行」（Run now），再回到這裡看進度。',token:'按鈕的鑰匙失效了，要請網站主人重新設定。',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試。',r==='setup'?2:0)}
 $('cb').onclick=cGo;mem.set('cPin',null);
 {const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
 // 回最上面：往下滑超過一個螢幕才出現。有還沒換上的新新聞，就順便換上

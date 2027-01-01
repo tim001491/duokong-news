@@ -1,11 +1,11 @@
 // 網頁上的「請 Claude 現在評分」按鈕：/api/score
-// 叫醒使用者 Claude 帳號裡的定時工作「多空新聞評分（中午到晚上）」，用的是方案的用量
+// 叫醒使用者 Claude 帳號裡的定時工作「網站按鈕評分」，用的是方案的用量
 // 網站要分享給別人用，所以不用密碼，改成限制次數：全部的人合起來，隔 GAP 才能再叫一次，一天最多 MAX 次
 // 有人按過、還在評的時候，其他人按了會看到同一個進度，不會重複叫
 // 鑰匙放在 Netlify 的環境變數 SCORE_TOKEN（那個定時工作的 API 權杖），不能寫進這個公開的專案
 import { getStore } from '@netlify/blobs';
 
-const TASK = 'trig_016weXV13Lkj5fRYNsY28S1D';
+const TASK = 'trig_01GvC5tLW7pMy2hB8kf7d85q';
 const RUN = 12 * 6e4, GAP = 30 * 6e4, MAX = 8;
 const say = (status, code, more) => new Response(JSON.stringify({ code, ...more }), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const fire = token => fetch(`https://api.anthropic.com/v1/claude_code/routines/${TASK}/fire`, {
