@@ -1,0 +1,127 @@
+/* 多空消息追蹤表的樣式
+   顏色：深藍是骨架。紅只給利多、綠只給利空，其他地方不用這兩色
+   字型：標題、數字、按鈕用圓體（fonts/round.woff2，只裝了用得到的字），內文用 Noto Sans TC
+   形狀：一顆球就是一條消息，越大影響力越大。3D 天平和下面清單用同一種球 */
+@font-face { font-family: "Duokong Round"; src: url(fonts/round.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #11161b); --ink: light-dark(#1b2b3b, #eef2f5); --mut: light-dark(#56657a, #a7b4c0);
+  --line: light-dark(#d9e2ea, #323d48); --soft: light-dark(#eef3f8, #1a222a);
+  --pri: light-dark(#24476b, #33638f); --top: light-dark(#24476b, #1c3552); --pt: light-dark(#24476b, #a6cbee);
+  --up: light-dark(#d0211c, #ff7d73); --dn: light-dark(#08784a, #47d095); --upf: #d0211c; --dnf: #08784a; --flag: #ffd84a;
+  --tint-up: light-dark(#fdeeec, #2b1a19); --tint-dn: light-dark(#e6f2ec, #12241d); --tint-0: light-dark(#e9f0f6, #1a222a);
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; --round: "Duokong Round", var(--body);
+}
+:root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); overflow-x: clip; -webkit-tap-highlight-color: transparent }
+h1, h2, h3, p, ul { margin: 0; padding: 0 } ul { list-style: none } a { color: inherit }
+button, input, select { font: inherit; color: inherit } button { cursor: pointer }
+.w { max-width: 1100px; margin: auto; padding-inline: 16px }
+.u { color: var(--up) } .d { color: var(--dn) } .mut { color: var(--mut); font-size: 14px }
+:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px } [hidden] { display: none !important }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+/* 圓體用在這些地方 */
+h1, h2, .tg b, #hl span, #hs, .pan b, .st b, .nt2 b, .cs button, .dt li b, .dh button, .mk b, nav button, .n, .ev b, .eh, .more, #fr, #up { font-family: var(--round); font-weight: 800 }
+
+/* 最上面：網站名稱和更新時間 */
+.top { background: var(--top); color: #fff; padding: 12px 0 13px }
+h1 { font-size: 22px; line-height: 1.35; letter-spacing: .05em }
+.upd { font-size: 15px; margin-top: 2px } .upd b { font-weight: 700 } #ts { display: inline-block; margin-left: 8px }
+#ts.late { background: var(--flag); color: #1b2b3b; font-weight: 700; padding: 1px 9px; border-radius: 99px }
+#td { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 22px; margin-top: 5px; font-size: 13px; line-height: 1.6; color: #ffffffd1 } #td i { font-style: normal }
+@media (min-width: 620px) { #td { display: flex } }
+
+/* 每一區的標題列：左邊標題、右邊時間 */
+.tg { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--mut) }
+.tg b, h2 { font-size: 23px; line-height: 1.35; letter-spacing: .04em; color: var(--pt) }
+
+/* 追蹤表：3D 天平。底色跟著比較重的那邊 */
+#he { --tint: var(--tint-0) } #he.up { --tint: var(--tint-up) } #he.dn { --tint: var(--tint-dn) } .stage { background: var(--tint); transition: background-color .5s } .stage .w { padding-top: 18px }
+.vd { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 10px }
+.vd small { display: block; font-size: 16px; font-weight: 700; line-height: 1.5 }
+#hl span, #hs { font-size: clamp(29px, 9.6vw, 52px); line-height: 1.2; letter-spacing: .02em; white-space: nowrap } #hs { letter-spacing: 0 }
+#he.up :is(#hl span, #hs) { color: var(--up) } #he.dn :is(#hl span, #hs) { color: var(--dn) }
+#hs i, .pan i, .st b i, .nt2 i { font-style: normal; font-size: 16px; margin-left: 3px }
+.scale { position: relative; margin: -16px -16px 0 }
+#cv { display: block; width: 100%; height: clamp(262px, 74vw, 340px); touch-action: pan-y; cursor: grab } #cv:active { cursor: grabbing }
+.pan { position: absolute; bottom: 2px; font-size: 14px; line-height: 1.4; font-weight: 700; pointer-events: none } .pan b { display: block; font-size: 27px; line-height: 1.15 }
+#pl { left: 16px; color: var(--up) } #pr { right: 16px; text-align: right; color: var(--dn) }
+#pb { display: none } .scale.no3 { margin: 14px 0 0 } .no3 #cv, .no3 .pan, .no3 + #pk { display: none } .no3 #pb { display: block; padding-bottom: 18px }
+#pk { min-height: 74px; padding: 10px 0 14px; display: grid; align-items: center; font-size: 14px; line-height: 1.55; color: var(--mut) }
+#pk button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.45 }
+#pk .n { margin: 0 } #pk u { font-size: 14px; color: var(--pt); text-underline-offset: 4px; white-space: nowrap }
+/* 三種狀態：按哪個就秤哪個，選中的跟上面的底色連在一起 */
+.st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-inline: -8px }
+.st button { display: block; padding: 10px 10px 15px; border: 0; border-radius: 0 0 20px 20px; background: none; text-align: left; transition: background-color .5s } .st button[aria-pressed=true] { background: var(--tint) }
+.st span { display: block; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--mut) } [aria-pressed=true] > span { color: var(--ink) }
+.st b { display: block; font-size: 27px; line-height: 1.25; white-space: nowrap } .st b i { font-size: 14px }
+.mini { display: flex; gap: 2px; height: 8px; margin-top: 6px } .mini i { background: var(--upf); border-radius: 4px 0 0 4px } .mini i + i { background: var(--dnf); border-radius: 0 4px 4px 0 }
+#sub { padding: 14px 0 24px; font-size: 15px } #sub span { display: block }
+@media (min-width: 900px) {
+  .stage .w { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 40px; align-items: center; grid-template-rows: auto auto 1fr } .stage .tg, .vd, #pk { grid-column: 1 } .vd { display: block; align-self: end } #hs { display: block; font-size: 72px } .scale { grid-column: 2; grid-row: 1 / 4; margin: 0 } #cv { height: 400px; mask-image: linear-gradient(90deg, #0000, #000 7% 93%, #0000) } #pk { align-self: start }
+}
+
+/* 左紅右綠的長條 */
+.sp { display: flex; gap: 3px; height: 36px; border-radius: 18px; overflow: hidden }
+.b { display: flex; align-items: center; flex-basis: 0; min-width: max-content; padding: 0 14px; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap } .b.up { background: var(--upf) } .b.dn { background: var(--dnf); justify-content: flex-end }
+.nt2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px } .nt2 b { font-size: 25px; line-height: 1.3 } .nt2 b + b { font-size: 29px; white-space: nowrap }
+
+/* 最新新聞 */
+.nb { background: var(--soft); padding: 22px 0 24px }
+.ng { margin-top: 8px } .ng small { display: block; font-size: 14px; color: var(--mut) } .ng p { margin-top: 10px }
+.cs { margin-top: 14px } .cs p { margin-top: 10px }
+.cs button { border: 0; border-radius: 99px; background: var(--pri); color: #fff; min-height: 54px; padding: 0 22px; font-size: 18px; letter-spacing: .03em } .cs > button { width: 100%; max-width: 560px; display: block } .cs button:disabled { opacity: .6; cursor: default }
+.cs a.go { display: block; margin-top: 10px; padding: 12px; text-align: center; font-size: 16px; font-weight: 700; text-decoration: none; color: var(--pt); border: 2px solid var(--pri); border-radius: 99px }
+#cg { margin-top: 14px } #cb1 { height: 14px; border-radius: 7px; background: var(--bg); overflow: hidden } #cb0 { display: block; height: 100%; width: 0; border-radius: 7px; background: var(--pri); transition: width .9s linear }
+#cs1 { margin-top: 6px; font-size: 15px; line-height: 1.9; color: var(--mut) } #cs1 .on { color: var(--ink); font-weight: 700 } #cs1 .ok { color: var(--ink) }
+.cs #cx { margin-top: 10px; min-height: 44px; font-size: 16px; background: var(--bg); color: var(--pt) }
+
+/* 重要日期、股價籌碼 */
+.dt { padding-top: 26px } .dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px }
+.dh button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--soft); color: var(--pt); font-size: 15px; white-space: nowrap }
+.dt li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.55 } .dt li.c { border: 0; padding-top: 0 }
+.dt li b { font-size: 16px; color: var(--pt); white-space: nowrap } .dt li i { font-style: normal; color: var(--mut); margin-right: 8px }
+.dt li.now b:not(:empty) { justify-self: start; padding: 1px 10px 2px; margin-left: -2px; border-radius: 99px; background: var(--pri); color: #fff; font-size: 14px } #dn { padding-top: 6px }
+#mkh { margin: 30px 0 10px }
+.mk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border-block: 1px solid var(--line) } .mk div { background: var(--bg); padding: 12px 8px 13px 0 } .mk div:nth-child(even) { padding-left: 16px }
+.mk small { display: block; color: var(--mut); font-size: 13px } .mk b { font-size: 25px; line-height: 1.35; white-space: nowrap } .mk b + b { display: block; font-size: 16px } .mk b i { font: 700 16px/1 var(--body); margin-left: 3px } #upd { margin-top: 8px }
+@media (min-width: 900px) { .mk { grid-template-columns: repeat(4, 1fr) } .mk div + div { padding-left: 16px } }
+
+/* 三個分頁和篩選 */
+nav { display: flex; gap: 4px; margin-top: 30px; padding: 5px; border-radius: 99px; background: var(--soft) }
+nav button { flex: 1; min-height: 46px; padding: 0 4px; border: 0; border-radius: 99px; background: none; color: var(--mut); font-size: 17px; letter-spacing: .03em; white-space: nowrap } nav button[aria-selected=true] { background: var(--pri); color: #fff }
+.f { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 5px } .g { display: flex; gap: 6px; margin-bottom: 7px }
+.g button { flex: 1 1 auto; min-height: 42px; padding: 2px 6px; border: 0; border-radius: 99px; background: var(--soft); font-size: 14px; line-height: 1.2; white-space: nowrap } .g button[aria-pressed=true] { background: var(--pri); color: #fff; font-weight: 700 }
+.g select, .g input { flex: 1; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 23px; background: var(--bg); font-size: 16px } .f + .w > .g { margin-top: 4px } #nt, #mc { margin-top: 12px }
+@media (max-width: 359px) { nav button { font-size: 15px } .g button { font-size: 13px; padding: 0 3px } }
+
+/* 一顆球一條消息，大小照影響力 */
+.n { --d: 35px; --c: var(--soft); width: var(--d); height: var(--d); margin-top: calc(13px - var(--d) / 2); justify-self: center; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 16px; line-height: 1; background: radial-gradient(circle at 34% 23%, #ffffff78, #fff0 36%), var(--c); box-shadow: inset -2px -4px 7px #00000030, 0 2px 4px #1b3a5733 }
+.up > .n { --c: var(--upf) } .dn > .n { --c: var(--dnf) }
+.s1 { --d: 28px; font-size: 14px } .s2 { --d: 35px } .s3 { --d: 40px; font-size: 18px } .s4 { --d: 44px; font-size: 19px } .s5 { --d: 48px; font-size: 21px }
+.sc > .s0 { --d: 28px; font-size: 14px; color: var(--mut); background: var(--soft); box-shadow: none }
+.n small { font: 500 11px/1 var(--body) } .n:has(small) { --d: 38px; color: var(--mut); background: none; box-shadow: none; border: 1px dashed var(--mut) }
+.i, .h.sc { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: start }
+.i { padding: 17px 0 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 126px } .i.hit { animation: hit 2.4s } @keyframes hit { 0%, 55% { background: #ffd84a59; box-shadow: 0 0 0 8px #ffd84a59 } 100% { background: #ffd84a00; box-shadow: 0 0 0 8px #ffd84a00 } }
+.i h3 { font-size: 18px; line-height: 26px; font-weight: 700 } .i h3 a { text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 5px } .i p { font-size: 15px } .i .m { color: var(--mut); font-size: 13px; margin-top: 4px }
+.r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 6px 0 4px; font-size: 14px } .r b { font-size: 15px }
+.t { font-size: 13px; font-weight: 700; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--mut) } .t.N { border-color: var(--pt); color: var(--pt) } .t.O { background: var(--pri); border-color: var(--pri); color: #fff } .t.F { background: var(--flag); border-color: var(--flag); color: #1b2b3b }
+.more { display: block; width: 100%; max-width: 560px; min-height: 52px; margin: 20px auto; border: 2px solid var(--pri); border-radius: 99px; background: none; color: var(--pt); font-size: 17px }
+@media (min-width: 900px) { #ls { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px } .f .w { display: grid; grid-template-columns: 1fr 2fr; gap: 12px } }
+
+/* 最新新聞的清單 */
+.h { padding: 13px 0; border-bottom: 1px solid var(--line) } .h > div > a, .h > a { display: inline; font-weight: 500; line-height: 26px; text-decoration: none } .h a:hover { text-decoration: underline } .h > div > .mut, .h li > .mut { display: block }
+.h details { margin-top: 2px } .h summary { cursor: pointer; font-size: 14px; font-weight: 700; padding: 8px 0; list-style-position: inside } .h li { padding: 7px 0 7px 14px; border-left: 3px solid var(--line); font-size: 15px } .h li a { text-decoration: none }
+.h .dd { white-space: pre-line; font-size: 14px; border-left: 3px solid var(--line); padding-left: 14px; overflow-wrap: anywhere } .h .o { display: block; color: var(--mut); font-size: 13px; line-height: 1.45; margin-top: 2px; font-weight: 400 }
+.new { background: var(--flag); color: #1b2b3b; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-right: 7px; border-radius: 99px }
+
+/* 經濟指標 */
+.eh { font-size: 17px; color: var(--pt); letter-spacing: .03em; padding: 20px 0 7px; border-bottom: 2px solid var(--pri) }
+.e { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 13px 0; border-bottom: 1px solid var(--line) } .e h3 { font: 700 17px/1.45 var(--body) } .e h3 i { font-style: normal; font-weight: 400; color: var(--mut); margin-right: 7px } .e h3 span { white-space: nowrap } .e p { font-size: 14px }
+.ev { text-align: right; white-space: nowrap } .ev b { display: block; font-size: 23px; line-height: 1.2 } .ev b.s { font-size: 19px } .ev span { display: inline-block; font-size: 13px; padding: 1px 9px; margin-top: 5px; border-radius: 99px; background: var(--soft); color: var(--mut) } .ev span.F { background: var(--flag); color: #1b2b3b; font-weight: 700 }
+
+/* 浮在畫面上的按鈕、最下面的說明 */
+#fr { position: fixed; z-index: 5; bottom: 84px; left: 50%; translate: -50% 0; min-height: 50px; padding: 0 24px; border: 2px solid var(--bg); border-radius: 99px; background: var(--pri); color: #fff; white-space: nowrap }
+#up { position: fixed; z-index: 5; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--pri); color: #fff; display: grid; place-content: center; font-size: 12px; line-height: 1.15 } #up span { font-size: 19px; line-height: 1 }
+.nt { padding-block: 26px 100px } .nt p { margin-bottom: 10px }
