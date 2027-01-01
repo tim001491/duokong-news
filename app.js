@@ -33,7 +33,7 @@ Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料�
 // ---------- 請 Claude 現在評分 ----------
 // 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 10 到 15 秒看一次 GitHub 上進行到哪裡。密碼和按的時間只記在這支手機
 const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
-const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent='打開 Claude 的定時工作';if(link===2)a.onclick=()=>{const at=Date.now();mem.set('cAt',at);setTimeout(cWait,0,at,'到 Claude 按了「立即執行」（Run now）以後，回到這裡等就好。')};$('cm').append(' ',a)}}; // link 是 2：點了連結就開始等新分數
+const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent=link===2?'打開 Claude 去按立即執行':'打開 Claude 的定時工作';if(link===2)a.className='go';if(link===2)a.onclick=()=>{const at=Date.now();mem.set('cAt',at);setTimeout(cWait,0,at,'到 Claude 按了「立即執行」（Run now）以後，回到這裡等就好。')};$('cm').append(' ',a)}}; // link 是 2：點了連結就開始等新分數
 const cBusy=b=>{$('cb').disabled=b;$('cb').textContent=b?'Claude 評分中…':'請 Claude 現在評分'};
 const WAIT=12*6e4,REPO='tim001491/duokong-news',C={t:0,tick:0,n:0,sha:'',at:0,two:0,N:null,tau:20}; // n：取消就加一，正在讀的那次就不算
 const cEnd=(t,link)=>{clearTimeout(C.t);clearInterval(C.tick);C.n++;mem.set('cAt',null);$('cg').hidden=true;cBusy(false);cSay(t,link)};
@@ -58,7 +58,7 @@ const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'applica
 if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
 cBusy(false);
 if(r==='pin'||r==='wrong'){mem.set('cPin',null);$('cf').hidden=false;cSay(r==='wrong'?'密碼不對，再試一次。':'第一次用要輸入密碼，之後這支手機會記住。');return $('cp').focus()}
-cSay({setup:'按鈕還沒設定好。先用這個：點「多空新聞評分（中午到晚上）」，再按立即執行（Run now）。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
+cSay({setup:'還差一步：點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡。點了以後，這裡就會出現進度條。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
 $('cb').onclick=()=>cGo(mem.get('cPin')||'');
 $('cf').onsubmit=e=>{e.preventDefault();const p=$('cp').value.trim();if(p)cGo(p)};
 {const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
