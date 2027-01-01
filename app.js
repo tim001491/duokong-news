@@ -143,7 +143,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   // 外資多單：只算買進的口數（淨空單＝空單－多單）。平均只用最近連續的交易日算，中間有缺就不算
   const q=F.long.at(-1),q0=F.long.at(-2);if(q){const ds=(px.TAIEX||[]).map(r=>r[0]),pv=d=>ds[ds.indexOf(d)-1];let i=F.long.length-1;while(i>0&&F.long[i-1][0]==pv(F.long[i][0]))i--;
     const c=q0?q[1]-q0[1]:0,net=F.oi.find(r=>r[0]==q[0]);tile(`外資期貨多單 ${md(q[0])}`,cm(q[1])+'口',c?(q0[0]==pv(q[0])?'':`比${md(q0[0])}`)+(c>0?'增':'減')+cm(c):'',1,q[2]&&[`數字來自${q[2]}`,q[3]],[net&&`空單${cm(q[1]-net[1])}口`,avg(F.long.slice(i),cm,'','')].filter(Boolean).join('\n'))}
-  spot('投信現貨',2);
+  pct('那斯達克','IXIC',cm);
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,avg(px.TAIEX,cm,'','')].filter(Boolean).join('\n')});
   const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色
   pct('台積電ADR','TSM',v=>v.toFixed(2),z=>{const t=upTo(px['2330'],z[0]),r=upTo(M.twd,z[0]);if(!t||!r)return;const k=(z[1]*r[1]/5/t[1]-1)*100;return`比台股${k<0?'便宜':'貴'}${Math.abs(k).toFixed(1)}%`}); // 1 股 ADR 是 5 股台積電
