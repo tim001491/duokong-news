@@ -13,7 +13,7 @@ const clock=()=>{const[N,M,H]=now,t=[M?.updated,H?.updated].filter(Boolean).sort
 const m=Math.max(0,Math.floor((Date.now()-Date.parse(t))/6e4)),ago=m<1?'剛剛':m<60?m+'分鐘前':m<1440?Math.floor(m/60)+'小時前':Math.floor(m/1440)+'天前';
 $('tb').textContent=`更新到 ${md(t)}（${'日一二三四五六'[new Date(t.slice(0,10)+'T00:00:00Z').getUTCDay()]}）${t.slice(11,16)}`;
 $('ts').textContent=busy?'正在抓最新的…':miss?ago+'，沒抓到新的':ago;$('ts').className=!busy&&m>59?'late':'';
-$('td').innerHTML=[H&&'新聞 '+tm(H.updated),M&&'行情 '+tm(M.updated),H?.cAt&&'Claude評分 '+tm(H.cAt),N&&'追蹤表判讀 '+tm(N.judged)].filter(Boolean).map(s=>`<i>${E(s)}</i>`).join('　')};
+$('td').innerHTML=[H&&'新聞 '+tm(H.updated),M&&'股價籌碼 '+tm(M.updated),H?.cAt&&'Claude評分 '+tm(H.cAt),N&&'追蹤表判讀 '+tm(N.judged)].filter(Boolean).map(s=>`<i>${E(s)}</i>`).join('　')};
 setInterval(clock,3e4);
 const ver=x=>x?.judged||(x?.cAt||'')+(x?.updated||''),top3=()=>hold||now,links=H=>(H?.items||[]).flatMap(x=>[x.u,...(x.m||[]).map(y=>y.u)]);
 const reading=()=>!$('v-news').hidden&&($('nl').getBoundingClientRect().top<40||!!$('nl').querySelector('details[open]'));
@@ -118,9 +118,9 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
   let z=p2('SOX');if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`費半 ${md(z[0][0])}`,cm(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c)}
   z=p2('US10Y');if(z){const c=z[0][1]-z[1][1];tile(`美國10年債殖利率 ${md(z[0][0])}`,z[0][1].toFixed(2)+'%',ar(c)+Math.abs(c).toFixed(2),-c)}}
-$('mk').innerHTML=T.join('');$('mk').hidden=!T.length;
+$('mk').innerHTML=T.join('');$('mk').hidden=$('mkh').hidden=!T.length;$('mkt').textContent=M?`${tm(M.updated)} 更新`:'';
 const old=M&&Date.now()-Date.parse(M.updated)>4*864e5;
-$('upd').innerHTML=`${old?'<b class="u">行情超過4天沒有更新，自動抓資料可能停了。</b> ':''}${M?.err?.length?`這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;$('upd').hidden=!$('upd').innerHTML;
+$('upd').innerHTML=`${old?'<b class="u">股價籌碼超過4天沒有更新，自動抓資料可能停了。</b> ':''}${M?.err?.length?`這次沒抓到：${E(M.err.map(e=>e.split('：')[0]).join('、'))}`:''}`;$('upd').hidden=!$('upd').innerHTML;
 // 分頁
 const TB=['list','news','macro'],go=v=>{for(const k of TB){$('v-'+k).hidden=k!=v;$('t-'+k).setAttribute('aria-selected',k==v)}},cur=()=>TB.includes(location.hash.slice(1))?location.hash.slice(1):'list';
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;history.replaceState(null,'','#'+v);go(v)};onhashchange=()=>go(cur());go(cur());
