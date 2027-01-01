@@ -31,7 +31,7 @@ if(L?.items?.length&&L.items.length>=n*.6&&L.err.length<=L.src.length/2){const k
 else{miss=1;$('lv').textContent=H?`這次沒有當場抓到，下面是${tm(H.updated)}抓的。`:''}busy=0;clock()}
 Promise.all([refresh(),site]).then(()=>{if(!now[0])$('sub').textContent='資料讀不到，請重新整理。'});
 // ---------- 請 Claude 現在評分 ----------
-// 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 10 到 15 秒看一次 GitHub 上進行到哪裡。密碼和按的時間只記在這支手機
+// 按了就叫醒 Claude 的定時工作（netlify/functions/score.mjs），之後每 10 到 15 秒看一次 GitHub 上進行到哪裡。按的時間記在這支手機
 const mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 const cSay=(t,link)=>{$('cm').textContent=t;$('cm').hidden=!t;if(link){const a=document.createElement('a');a.href='https://claude.ai/code/routines';a.target='_blank';a.rel='noopener';a.textContent=link===2?'打開 Claude 去按立即執行':'打開 Claude 的定時工作';if(link===2)a.className='go';if(link===2)a.onclick=()=>{const at=Date.now();mem.set('cAt',at);setTimeout(cWait,0,at,'到 Claude 按了「立即執行」（Run now）以後，回到這裡等就好。')};$('cm').append(' ',a)}}; // link 是 2：點了連結就開始等新分數
 const cBusy=b=>{$('cb').disabled=b;$('cb').textContent=b?'Claude 評分中…':'請 Claude 現在評分'};
@@ -51,18 +51,17 @@ const up=Date.parse(H.updated);if(up>at-8*6e4){C.N=H.items.slice(0,200).filter(x
 if(!C.N&&up>at-6*6e4){cEnd('沒有新的新聞要評，現在的分數就是最新的。');return offer([null,null,H])}}}}
 if(Date.now()-at>WAIT)return cEnd('等了12分鐘還沒看到新分數。可能還在跑，也可能失敗了，可以到這裡看：',1);
 cDraw();C.t=setTimeout(cWatch,C.two?1e4:15e3)}
-const cWait=(at,say='')=>{clearTimeout(C.t);clearInterval(C.tick);Object.assign(C,{at,sha:'',two:0,N:null,n:C.n+1});cBusy(true);$('cf').hidden=true;cSay(say+'通常3分鐘左右，最久約10分鐘，好了會自動換上，可以先關掉網頁。');$('cg').hidden=false;$('cx').hidden=false;cDraw();C.tick=setInterval(cDraw,1e3);cWatch()};
+const cWait=(at,say='')=>{clearTimeout(C.t);clearInterval(C.tick);Object.assign(C,{at,sha:'',two:0,N:null,n:C.n+1});cBusy(true);cSay(say+'通常3分鐘左右，最久約10分鐘，好了會自動換上，可以先關掉網頁。');$('cg').hidden=false;$('cx').hidden=false;cDraw();C.tick=setInterval(cDraw,1e3);cWatch()};
 // 鑰匙還沒設定時，按了也先出現進度條，停在 0%，等他到 Claude 按立即執行
 const cIdle=()=>{$('cg').hidden=false;$('cx').hidden=true;$('cb0').style.width='0';$('cb1').setAttribute('aria-valuenow',0);$('cp1').textContent='0%・等你按立即執行';$('cs1').dataset.h='';$('cs1').innerHTML='<li class="on">到 Claude 按立即執行…</li><li>1　抓最新的新聞</li><li>2　Claude 評分</li><li>3　換上新分數</li>'};
 $('cx').onclick=()=>cEnd('');
-async function cGo(pin){cBusy(true);cSay('正在叫 Claude…');const at=Date.now();
-const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),signal:AbortSignal.timeout(15000)}).then(async r=>r.status===429?'many':(await r.json()).code).catch(()=>'net');
-if(r==='ok'||r==='slow'){if(r==='ok')mem.set('cPin',pin);mem.set('cAt',at);return cWait(at)}
-cBusy(false);$('cg').hidden=r!=='setup'&&r!=='token';if(!$('cg').hidden)cIdle();
-if(r==='pin'||r==='wrong'){mem.set('cPin',null);$('cf').hidden=false;cSay(r==='wrong'?'密碼不對，再試一次。':'第一次用要輸入密碼，之後這支手機會記住。');return $('cp').focus()}
-cSay({setup:'還沒開始評。點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡看進度。',token:'Claude 的權杖失效了，要重新產生。先用這個：',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試，或用這個：',['limit','many','net'].includes(r)?0:2)}
-$('cb').onclick=()=>cGo(mem.get('cPin')||'');
-$('cf').onsubmit=e=>{e.preventDefault();const p=$('cp').value.trim();if(p)cGo(p)};
+async function cGo(){cBusy(true);cSay('正在叫 Claude…');
+const d=await fetch('/api/score',{method:'POST',signal:AbortSignal.timeout(15000)}).then(r=>r.status===429?{code:'many'}:r.json()).catch(()=>({code:'net'})),r=d.code;
+if(r==='ok'||r==='run'){mem.set('cAt',d.at);return cWait(d.at,r==='run'?'剛剛已經有人按了，一起等結果。':'')}
+cBusy(false);$('cg').hidden=r!=='setup';if(r==='setup')cIdle();
+const t=r==='wait'?new Date(d.next+288e5).toISOString().slice(11,16):'';
+cSay({wait:`半小時內評過了，${t}以後可以再按。`,full:'今天按的次數用完了，明天再按。平日的定時評分照常。',setup:'還沒開始評。點下面的按鈕到 Claude，選「多空新聞評分（中午到晚上）」，按「立即執行」（Run now），再回到這裡看進度。',token:'按鈕的鑰匙失效了，要請網站主人重新設定。',limit:'這一小時按太多次了，晚點再試。',many:'按太快了，等一分鐘再試。',net:'連不上，看一下網路再試。'}[r]||'沒叫成功，過一下再試。',r==='setup'?2:0)}
+$('cb').onclick=cGo;mem.set('cPin',null);
 {const at=+mem.get('cAt');if(at&&Date.now()-at<WAIT)cWait(at)}
 // 回最上面：往下滑超過一個螢幕才出現。有還沒換上的新新聞，就順便換上
 const upShow=()=>{$('up').hidden=scrollY<innerHeight};addEventListener('scroll',upShow,{passive:true});upShow();
