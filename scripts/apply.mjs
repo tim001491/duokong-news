@@ -69,7 +69,7 @@ for (const a of [C.oi || []].flat().sort((x, y) => String(x.d).localeCompare(Str
   if (pre == null && p) { set(p, a.chg - a.short); log.push(`外資期貨 ${p} 用報導的增減推回：淨${a.short - a.chg > 0 ? '空' : '多'} ${f0(a.short - a.chg)}`); }
   set(a.d, -a.short); log.push(`外資期貨 ${a.d} 淨${a.short > 0 ? '空' : '多'} ${f0(a.short)}（${a.chg < 0 ? '減' : '增'} ${f0(a.chg)}），來自${a.src}`);
 }
-N.oi = (N.oi || []).filter(r => !offi(r[0])).slice(-10);
+N.oi = (N.oi || []).filter(r => !offi(r[0])).slice(-70);
 for (const t of C.calDrop || []) { const i = N.cal.findIndex(r => `${r[0]} ${r[2]}` === t); i < 0 ? bad.push('找不到重要日期：' + t) : N.cal.splice(i, 1); }
 for (const r of C.cal || []) if (!day.test(r[0]) || !r[2] || (r[1] && !/^\d\d:\d\d$/.test(r[1]))) bad.push('重要日期格式錯：' + JSON.stringify(r)); else if (!N.cal.some(x => x[0] === r[0] && x[2] === r[2])) N.cal.push([r[0], r[1] || '', r[2]]);
 N.cal = N.cal.filter(r => r[0] >= today).sort((a, b) => (a[0] + (a[1] || '99')).localeCompare(b[0] + (b[1] || '99')));

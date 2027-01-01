@@ -134,7 +134,12 @@ await step('台幣匯率', async () => { const r = READ.twd(await pull('twd')); 
 // 2027-01-01 起期交所擋掉國外的連線（HTTP 403）。這裡照樣每次試，通了就恢復；抓不到的那幾天，由 Claude 判讀時從新聞補（見 CLAUDE.md）
 await step('外資期貨未平倉', async () => {
   // 結束日還沒有資料時，期交所會回一頁錯誤訊息，所以依序往前一個交易日試
-  for (const e of new Set([today, ...days.slice(-3).reverse()])) { const r = READ.oi(await pull('oi', e, 1500)); if (r) { for (const x of r) oi[x[0]] = x; return; } console.log('期交所', e, '還沒有資料'); }
+  for (const e of new Set([today, ...days.slice(-3).reverse()])) { const r = READ.oi(await pull('oi', e, 1500)); if (r) {
+    for (const x of r) oi[x[0]] = x;
+    // 網頁要算 3 個月平均：期交所通了以後，從手上最早的一天往前補到 95 天前，一次約 25 天
+    for (let k = 0; k < 6; k++) { const f = Object.keys(oi).sort()[0], p = Object.keys(px.TAIEX).filter(d => d < f && d >= addDay(today, -95)).sort().at(-1); if (!p) break; const q = READ.oi(await pull('oi', p, 1500)); if (!q) break; for (const x of q) oi[x[0]] ||= x; }
+    return;
+  } console.log('期交所', e, '還沒有資料'); }
   throw new Error('期交所沒有回傳資料');
 });
 await step('微台', async () => {
@@ -158,7 +163,7 @@ let eco = null; try { eco = await macro({ get, old: read(F.macro, {}), log: cons
 // ---------- 存檔 ----------
 const tail = (o, n = 90) => Object.entries(o).filter(([, v]) => v !== undefined).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
 const rows = (o, n = 30) => Object.values(o).sort((a, b) => a[0].localeCompare(b[0])).slice(-n);
-const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi), margin: rows(margin, 70), twd: rows(twd), tmf };
+const out = { px: Object.fromEntries(track.filter(s => px[s]).map(s => [s, tail(px[s])])), names: Object.fromEntries(track.map(s => [s, names[s] || LABEL[s] || s])), mkt, turn: rows(turn), inst: rows(inst), oi: rows(oi, 70), margin: rows(margin, 70), twd: rows(twd), tmf };
 const line = (o, pre) => '{' + pre + Object.entries(o).map(([k, v]) => `\n${JSON.stringify(k)}:` + (k === 'px' ? '{' + Object.entries(v).map(([s, a]) => `\n${JSON.stringify(s)}:${JSON.stringify(a)}`).join(',') + '}' : JSON.stringify(v))).join(',') + '\n}\n';
 fs.mkdirSync('data', { recursive: true });
 if (FULL && Object.keys(out.px).length) fs.writeFileSync(F.market, line({ err, ...out }, `"updated":"${stamp(new Date())}",`));

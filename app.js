@@ -133,12 +133,12 @@ $('ng').hidden=!HS.length;if(HS.length)$('ng').innerHTML=`<small>最新${s100.n}
 // 和 3 個、20 個交易日、3 個月的平均比。avg(資料, 數字寫法, 平均後面的單位, 差距後面的單位)；資料不夠長的那一行不寫
 const avg=(a,f,u,w)=>{const z=a.at(-1),q=n=>+f(n).replace(/,/g,''),from=new Date(Date.parse(z[0])-92*864e5).toISOString().slice(0,10),g=(l,b)=>{const m=b.reduce((s,r)=>s+r[1],0)/b.length,k=q(z[1])-q(m),t=f(Math.abs(k));return`${l}平均${f(m)}${u} ${+t.replace(/,/g,'')?(k>0?'高':'低')+'\u2060'+t+w:'一樣'}`};
   return[a.length>2&&g('3日',a.slice(-3)),a.length>19&&g('20日',a.slice(-20)),a.length>19&&Date.parse(z[0])-Date.parse(a[0][0])>84*864e5&&g('3個月',a.filter(r=>r[0]>=from))].filter(Boolean).join('\n')};
-// 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結)
-const T=[],tile=(l,v,c,g,x)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x).replaceAll('\n','<br>')}</small>`}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
+// 市場關鍵數據：8 格，兩格一排。tile(名稱, 數字, 增減, 顏色（正的紅、負的綠、0 不上色）, 下面小字；小字寫成 [字, 網址] 就是連結, 連結下面再加的小字)
+const T=[],tile=(l,v,c,g,x,y)=>T.push(`<div><small>${E(l)}</small><b class="${g>0?'u':g<0?'d':''}">${E(v).replace(/[口億]$/,'<i>$&</i>')}</b><b class="${g>0?'u':g<0?'d':''}">${E(c)}</b>${!x?'':Array.isArray(x)?`<small><a href="${E(x[1])}" target="_blank" rel="noopener">${E(x[0])}</a></small>`:`<small>${E(x).replaceAll('\n','<br>')}</small>`}${y?`<small>${E(y).replaceAll('\n','<br>')}</small>`:''}</div>`),ar=v=>v>0?'▲':v<0?'▼':'';
 const F=futOi(N,M,new Date(Date.now()+288e5).toISOString().slice(0,16)); // 期交所沒有的日子，用 Claude 從新聞補的
 if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null},upTo=(a,d)=>(a||[]).filter(r=>r[1]&&r[0]<=d).at(-1);
   const pct=(l,s,f,x)=>{const z=p2(s);if(z){const c=(z[0][1]/z[1][1]-1)*100;tile(`${l} ${md(z[0][0])}`,f(z[0][1]),ar(c)+Math.abs(c).toFixed(2)+'%',c,x?.(z[0]))}};
-  const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]])} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
+  const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]],avg(F.oi.map(r=>[r[0],o[1]<0?-r[1]:r[1]]),cm,'',''))} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,avg(px.TAIEX,cm,'','')].filter(Boolean).join('\n')});
   const g=(M.margin||[]).at(-1),g0=(M.margin||[]).at(-2);if(g&&g0){const c=Math.round(g[1]-g0[1]);tile(`融資餘額 ${md(g[0])}`,cm(g[1])+'億',c?(c>0?'增':'減')+cm(c)+'億':'沒什麼變',0,avg(M.margin,cm,'','億'))} // 增加不一定是好或壞，不上色
