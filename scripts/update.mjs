@@ -82,9 +82,10 @@ console.log(FULL ? `抓行情和新聞（${why}）` : '只抓新聞');
 
 if (FULL) {
 // ---------- 證交所、櫃買中心：每月指數 ----------
-const months = []; for (let d = first.slice(0, 7); d <= today.slice(0, 7); d = addDay(d + '-28', 5).slice(0, 7)) months.push(d);
+const monthsFrom = d => { const a = []; for (let m = d.slice(0, 7); m <= today.slice(0, 7); m = addDay(m + '-28', 5).slice(0, 7)) a.push(m); return a; };
+const months = monthsFrom(first), far = addDay(today, -98), monthsIdx = monthsFrom(far < first ? far : first); // 大盤要算 3 個月平均，多抓一點
 const wantMonth = (s, m) => m === today.slice(0, 7) || (m === addDay(today, -7).slice(0, 7)) || !Object.keys(px[s] || {}).some(d => d.startsWith(m));
-await step('加權指數', async () => { for (const m of months.filter(m => wantMonth('TAIEX', m))) for (const [d, c, t] of READ.twIndex(await pull('twIndex', m, 3500))) { put('TAIEX', d, c); turn[d] = [d, t]; } });
+await step('加權指數', async () => { for (const m of monthsIdx.filter(m => wantMonth('TAIEX', m))) for (const [d, c, t] of READ.twIndex(await pull('twIndex', m, 3500))) { put('TAIEX', d, c); turn[d] = [d, t]; } });
 await step('櫃買指數', async () => { for (const m of months.filter(m => wantMonth('TPEX', m))) for (const [d, c] of READ.otcIndex(await pull('otcIndex', m, 2500))) put('TPEX', d, c); });
 
 // ---------- 個股收盤：每個交易日抓一次全市場，只留追蹤的 ----------
