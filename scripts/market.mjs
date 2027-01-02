@@ -8,9 +8,15 @@ const flat = s => s.replaceAll('-', ''), slash = d => d.replaceAll('-', '/');
 export const isTW = s => /^\d{4,6}[A-Z]?$/.test(s);
 
 export const LABEL = { TAIEX: '大盤', TPEX: '櫃買', SOX: '費半', IXIC: '那斯達克', SPX: '標普500', DJI: '道瓊', NVDA: '輝達', MU: '美光', TSM: '台積電ADR', GOOGL: 'Alphabet', ASML: '艾司摩爾', INTC: '英特爾', AMD: '超微', ORCL: '甲骨文', AVGO: '博通', MSFT: '微軟', AAPL: '蘋果', META: 'Meta', AMZN: '亞馬遜', TSLA: '特斯拉', NET: 'Cloudflare', BUG: '資安ETF', IONQ: 'IonQ', BTC: '比特幣', KOSPI: '韓股', NIKKEI: '日股', STOXX: '歐股600', US10Y: '美國10年債', WTI: '西德州原油', BRENT: '布蘭特原油', GOLD: '黃金' };
-const YH = { SOX: '^SOX', IXIC: '^IXIC', SPX: '^GSPC', DJI: '^DJI', BTC: 'BTC-USD', KOSPI: '^KS11', NIKKEI: '^N225', STOXX: '^STOXX', US10Y: '^TNX', WTI: 'CL=F', BRENT: 'BZ=F', GOLD: 'GC=F' };
+const YH = { SOX: '^SOX', IXIC: '^IXIC', SPX: '^GSPC', DJI: '^DJI', BTC: 'BTC-USD', KOSPI: '^KS11', NIKKEI: '^N225', STOXX: '^STOXX', US10Y: '^TNX', WTI: 'CL=F', GOLD: 'GC=F' };
 
 // ---------- 網址：[網址, 額外選項] ----------
+// 布蘭特原油每個月換一次合約，BZ=F 換月那天會拿不同月份的價格來比，漲跌會錯（2026-12-31 實際漲 7.1%，卻算成 3.8%），所以整段都抓同一個月份的合約。
+// 現在看的是再過兩個月交割的那一份，最後交易日是每月最後一個營業日；12 月提早一天。日期看紐約，下午 5 點收盤後才換日
+export const brent = (now = Date.now()) => {
+  const d = new Date(now - 22.25 * 36e5), y = d.getUTCFullYear(), m = d.getUTCMonth(), e = new Date(Date.UTC(y, 11, 31)); while (e.getUTCDay() % 6 === 0) e.setUTCDate(e.getUTCDate() - 1);
+  const k = y * 12 + m + (m === 11 && d.getUTCDate() >= e.getUTCDate() ? 3 : 2); return `BZ${'FGHJKMNQUVXZ'[k % 12]}${String(Math.floor(k / 12)).slice(2)}.NYM`;
+};
 export const SRC = {
   twIndex: m => [`https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=${flat(m)}01&response=json`, { json: 1 }],
   otcIndex: m => [`https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date=${m.replace('-', '%2F')}%2F01&id=&response=json`, { json: 1, ms: 6500 }],
@@ -23,7 +29,7 @@ export const SRC = {
   tmf: d => ['https://www.taifex.com.tw/cht/3/futDataDown', { big5: 1, body: `down_type=1&commodity_id=TMF&commodity_id2=&queryStartDate=${slash(addDay(d, -12))}&queryEndDate=${slash(d)}` }],
   twd: () => ['https://www.cbc.gov.tw/tw/lp-645-1.html', { ms: 5000 }], // 中央銀行：新臺幣對美元銀行間收盤匯率，平日下午 4 到 5 點公布
   otcY: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${s}.TWO?range=5d&interval=1d`, { json: 1 }],
-  yahoo: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YH[s] || s)}?range=3mo&interval=1d`, { json: 1 }],
+  yahoo: s => [`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s === 'BRENT' ? brent() : YH[s] || s)}?range=3mo&interval=1d`, { json: 1 }],
 };
 
 // ---------- 怎麼讀 ----------
