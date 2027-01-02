@@ -7,8 +7,8 @@ export const roc = s => { const m = String(s).trim().match(/^(\d{2,3})\/(\d{1,2}
 const flat = s => s.replaceAll('-', ''), slash = d => d.replaceAll('-', '/');
 export const isTW = s => /^\d{4,6}[A-Z]?$/.test(s);
 
-export const LABEL = { TAIEX: '大盤', TPEX: '櫃買', SOX: '費半', IXIC: '那斯達克', SPX: '標普500', DJI: '道瓊', NVDA: '輝達', MU: '美光', TSM: '台積電ADR', GOOGL: 'Alphabet', ASML: '艾司摩爾', INTC: '英特爾', AMD: '超微', ORCL: '甲骨文', AVGO: '博通', MSFT: '微軟', AAPL: '蘋果', META: 'Meta', AMZN: '亞馬遜', TSLA: '特斯拉', NET: 'Cloudflare', BUG: '資安ETF', IONQ: 'IonQ', BTC: '比特幣', KOSPI: '韓股', NIKKEI: '日股', STOXX: '歐股600', US10Y: '美國10年債', WTI: '西德州原油', GOLD: '黃金' };
-const YH = { SOX: '^SOX', IXIC: '^IXIC', SPX: '^GSPC', DJI: '^DJI', BTC: 'BTC-USD', KOSPI: '^KS11', NIKKEI: '^N225', STOXX: '^STOXX', US10Y: '^TNX', WTI: 'CL=F', GOLD: 'GC=F' };
+export const LABEL = { TAIEX: '大盤', TPEX: '櫃買', SOX: '費半', IXIC: '那斯達克', SPX: '標普500', DJI: '道瓊', NVDA: '輝達', MU: '美光', TSM: '台積電ADR', GOOGL: 'Alphabet', ASML: '艾司摩爾', INTC: '英特爾', AMD: '超微', ORCL: '甲骨文', AVGO: '博通', MSFT: '微軟', AAPL: '蘋果', META: 'Meta', AMZN: '亞馬遜', TSLA: '特斯拉', NET: 'Cloudflare', BUG: '資安ETF', IONQ: 'IonQ', BTC: '比特幣', KOSPI: '韓股', NIKKEI: '日股', STOXX: '歐股600', US10Y: '美國10年債', WTI: '西德州原油', BRENT: '布蘭特原油', GOLD: '黃金' };
+const YH = { SOX: '^SOX', IXIC: '^IXIC', SPX: '^GSPC', DJI: '^DJI', BTC: 'BTC-USD', KOSPI: '^KS11', NIKKEI: '^N225', STOXX: '^STOXX', US10Y: '^TNX', WTI: 'CL=F', BRENT: 'BZ=F', GOLD: 'GC=F' };
 
 // ---------- 網址：[網址, 額外選項] ----------
 export const SRC = {

@@ -141,7 +141,7 @@ if(M){const p2=s=>{const a=px[s]||[];return a.length>1?[a.at(-1),a.at(-2)]:null}
   const o=F.oi.at(-1),op=F.oi.at(-2),by=o&&F.by[o[0]];if(o){const c=op?o[1]-op[1]:0;tile(`外資期貨淨${o[1]<0?'空':'多'}單 ${md(o[0])}`,cm(o[1])+'口',(o[1]<0?-c:c)>0?'增'+cm(c):c?'減'+cm(c):'',o[1],by&&[`數字來自${by[0]}`,by[1]],avg(F.oi.map(r=>[r[0],o[1]<0?-r[1]:r[1]]),cm,'',''))} // 顏色看淨空還是淨多：淨空是綠、淨多是紅（使用者 2027-01-02 要求），不看今天增減
   const n=M.inst||[],e=n.at(-1);if(e){let k=0;for(let i=n.length-1;i>=0&&Math.sign(n[i][1])==Math.sign(e[1]);i--)k++;tile(`外資現貨 ${md(e[0])}`,`${e[1]>0?'買':'賣'}超${cm(e[1])}億`,k>1?`連${k}天`:'',e[1])}
   // 油價和金價並排放同一格（使用者 2027-01-02 要求）
-  const two=[['油價','WTI',v=>v.toFixed(2),'每桶美元'],['金價','GOLD',cm,'每盎司美元']].map(([l,s,f,u])=>{const z=p2(s);if(!z)return'';const c=(z[0][1]/z[1][1]-1)*100,k=c>0?'u':c<0?'d':'';return`<span><small>${l} ${md(z[0][0])}</small><b class="${k}">${f(z[0][1])}</b><b class="${k}">${ar(c)+f(Math.abs(z[0][1]-z[1][1]))}</b><b class="${k}">${Math.abs(c).toFixed(2)}%</b><small>${u}</small></span>`}).join('');
+  const two=[['布蘭特','BRENT',v=>v.toFixed(2),'每桶美元'],['金價','GOLD',cm,'每盎司美元']].map(([l,s,f,u])=>{const z=p2(s);if(!z)return'';const c=(z[0][1]/z[1][1]-1)*100,k=c>0?'u':c<0?'d':'';return`<span><small>${l} ${md(z[0][0])}</small><b class="${k}">${f(z[0][1])}</b><b class="${k}">${ar(c)+f(Math.abs(z[0][1]-z[1][1]))}</b><b class="${k}">${Math.abs(c).toFixed(2)}%</b><small>${u}</small></span>`}).join('');
   if(two)T.push(`<div class="two">${two}</div>`);
   pct('那斯達克','IXIC',cm);
   pct('加權指數','TAIEX',cm,z=>{const t=(M.turn||[]).find(r=>r[0]==z[0]);return[t&&`成交${cm(t[1])}億`,t&&avg(M.turn,cm,'','億')].filter(Boolean).join('\n')});
